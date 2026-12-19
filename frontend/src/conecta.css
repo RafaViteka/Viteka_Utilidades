@@ -1,0 +1,329 @@
+:root {
+  --paper: #f2f3f0;
+  --card: #fff;
+  --sidebar: #fcfcf8;
+  --ink: #05302b;
+  --muted: #586a63;
+  --line: #e0e5e1;
+  --surface: #f1f4f1;
+  --active: #e4f1eb;
+  --shadow: 0 12px 40px #05302b0d;
+}
+.hero h1 em {
+  background: linear-gradient(105deg, #07555c, #0b8069 48%, #3dbb93);
+  background-clip: text;
+  color: transparent;
+}
+.priority-grid {
+  background: linear-gradient(140deg, #05302b 5%, #07555c 70%, #0b8069 100%);
+  color: white;
+}
+.priority,
+.priority.remote {
+  background: transparent;
+  border-color: #ffffff36;
+}
+.priority-top > span,
+nav button.active v-icon {
+  color: #b8e36a;
+}
+.section-label {
+  color: #0b8069;
+}
+.resource,
+.contactbar {
+  border-radius: 16px;
+}
+:root {
+  --glow: #8df1c8;
+  --gradient: linear-gradient(140deg, #05302b 5%, #07555c 70%, #0b8069 100%);
+}
+.auth-shell {
+  background:
+    radial-gradient(ellipse at 50% 30%, #137968 0, transparent 47%),
+    radial-gradient(ellipse at 60% 90%, #07373e, transparent 60%), #041917;
+  color: #fff;
+}
+.auth-card {
+  background: linear-gradient(154deg, #0d584dc9, #072e30ea 56%, #061f25ef);
+  border: 1px solid #afffdf48;
+  border-radius: 24px;
+  box-shadow:
+    inset 0 1px #b8ffdf55,
+    0 -14px 74px #42fbc740,
+    0 30px 65px #00131288;
+  backdrop-filter: blur(16px);
+  animation: appear 0.32s ease-out;
+  transition: box-shadow 0.25s;
+}
+.auth-card:focus-within {
+  box-shadow:
+    0 -16px 75px #3fe9af62,
+    0 30px 65px #00131288,
+    inset 0 1px #c2ffec70;
+}
+.auth-brand,
+.brand-bottom img {
+  filter: brightness(0) invert(1);
+  animation: appear 0.38s ease-out;
+}
+.auth-card :is(h1, label) {
+  color: white;
+}
+.auth-card :is(p:not(.error), .auth-version, .connection-help) {
+  color: #c3dfda;
+}
+.auth-card .eyebrow {
+  color: #b8e36a;
+}
+.auth-shell .auth-card .account-form input {
+  background: #031c20ad;
+  color: #f6fff9;
+  border: 1px solid #9bddce44;
+  border-radius: 11px;
+  transition:
+    box-shadow 0.2s,
+    border-color 0.2s;
+}
+.auth-shell .auth-card .account-form input:focus {
+  outline: none;
+  border-color: #76edc2;
+  box-shadow:
+    inset 0 -2px #76edc2,
+    0 0 19px #3dbb9344;
+}
+.auth-shell .auth-card .primary,
+.priority:not(.remote) .open-action {
+  background: linear-gradient(105deg, #b8e36a, #8ee6ad);
+  color: #05302b;
+  box-shadow: 0 6px 21px #94feab30;
+  border-color: transparent;
+}
+.auth-shell .auth-card .primary:hover,
+.priority .open-action:hover {
+  background: #b8e36a;
+  color: #05302b;
+  box-shadow: 0 5px 25px #b8e36a57;
+}
+.layout {
+  background:
+    radial-gradient(ellipse at 17% 0%, #3dbb9324, transparent 50%),
+    radial-gradient(ellipse at 100% 80%, #b8e36a15, transparent 45%), var(--paper);
+}
+aside {
+  background: linear-gradient(165deg, #063934, #052f30 45%, #021f22);
+  --ink: #f4fffc;
+  --muted: #bad6cf;
+  --card: #ffffff0e;
+  --line: #ffffff24;
+  --surface: #ffffff12;
+  --active: #ffffff15;
+  --green: #94ecc5;
+  --petrol: #dcfff8;
+  color: white;
+  box-shadow: 5px 0 26px #05302b16;
+}
+aside nav button.active {
+  background: linear-gradient(105deg, #bcf3c8, #84e8c9);
+  box-shadow:
+    0 0 19px #66eabd46,
+    inset 0 1px #fff9;
+  color: #05302b;
+}
+aside nav button.active v-icon,
+html[data-theme] aside nav button.active v-icon {
+  color: #05302b;
+}
+aside nav button:not(.active):hover,
+.menu-toggle:hover,
+.logout-button:hover,
+.palette-trigger:hover {
+  background: #ffffff1a;
+  color: white;
+}
+aside .menu-toggle,
+aside .palette-trigger,
+aside .logout-button {
+  color: #e5fff7;
+  background: #ffffff0c;
+}
+button,
+.resource,
+.priority,
+.setting-row,
+.favorite-toggle {
+  transition:
+    transform 0.19s,
+    box-shadow 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.priority-grid {
+  box-shadow:
+    0 16px 34px #06483d23,
+    inset 0 1px #ffffff38;
+}
+.priority:hover {
+  background: #ffffff0c;
+  border-color: #b9ffdf88;
+  box-shadow: 0 6px 21px #021d2226;
+}
+.resource,
+.setting-row,
+.favorite-toggle {
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 8px 22px #052d2910;
+}
+.resource:hover,
+.setting-row:hover,
+.favorite-toggle:hover,
+.primary:hover,
+.open-action:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px #08776228;
+  border-color: #3dbb93;
+}
+button:active:not(:disabled) {
+  scale: 0.98;
+}
+.resource-icon,
+.portal-icon,
+nav v-icon,
+.open-action v-icon {
+  transition:
+    transform 0.2s,
+    filter 0.2s;
+}
+.resource:hover .resource-icon,
+.priority:hover .portal-icon,
+nav button:hover v-icon {
+  transform: scale(1.09);
+  filter: drop-shadow(0 0 6px #64e7b6aa);
+}
+.open-action:hover v-icon {
+  transform: translateX(3px);
+}
+html[data-theme='dark'] .hero h1 em,
+html[data-theme='dark'] .page-head h1 {
+  background: linear-gradient(105deg, #b8e36a, #3dbb93);
+  background-clip: text;
+  color: transparent;
+}
+html[data-theme='dark'] .section-label {
+  color: #80dfbe;
+}
+.page-head h1 {
+  width: fit-content;
+  background: linear-gradient(105deg, #05302b, #0b8069);
+  background-clip: text;
+  color: transparent;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+  }
+}
+main > .hero,
+main > .page-head,
+.modal-overlay > section,
+.layout .resource-grid,
+.settings-rows,
+.priority-grid {
+  animation: appear 0.24s ease-out;
+}
+.fxrow {
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+}
+.fxrow input[type='checkbox'] {
+  appearance: none;
+  display: block;
+  width: 52px;
+  height: 29px;
+  min-height: 0;
+  padding: 3px;
+  border: 1px solid #52847d6b;
+  border-radius: 30px;
+  background: #627b78;
+  transition:
+    background 0.22s,
+    box-shadow 0.22s;
+  cursor: pointer;
+}
+.fxrow input:before {
+  content: '';
+  display: block;
+  background: white;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  box-shadow: 0 2px 6px #012a2966;
+  transition:
+    transform 0.23s cubic-bezier(0.2, 0.8, 0.2, 1.3),
+    background 0.2s;
+}
+.fxrow input:checked {
+  background: #07555c;
+  box-shadow: 0 0 15px #3dbb9370;
+}
+.fxrow input:checked:before {
+  transform: translateX(23px);
+  background: #b8e36a;
+  box-shadow: 0 0 10px #b8e36ab3;
+}
+
+aside .palette-trigger kbd {
+  background: #ffffff14;
+  color: #e3fff8;
+}
+.auth-card .error {
+  background: #521820;
+  color: #fff4f4;
+  border-color: #faa;
+}
+.auth-card .primary:disabled {
+  opacity: 0.6;
+}
+.auth-card .primary:focus-visible,
+aside button:focus-visible,
+.priority button:focus-visible {
+  outline: 2px solid #b8e36a;
+  outline-offset: 2px;
+}
+html.still *,
+html.still *::before,
+html.still *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .fxrow input[type='checkbox'] {
+    appearance: auto;
+  }
+  .fxrow input::before {
+    display: none;
+  }
+  .hero h1 em,
+  .page-head h1 {
+    color: CanvasText !important;
+  }
+}

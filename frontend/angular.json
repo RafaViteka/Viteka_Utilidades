@@ -21,7 +21,7 @@
             ],
             "styles": [
               "@fontsource-variable/inter/index.css",
-              "src/styles.css"
+              "src/styles.css", "src/conecta.css"
             ]
           },
           "configurations": {

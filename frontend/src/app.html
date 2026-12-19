@@ -992,6 +992,24 @@
               </select></label
             >
             <p>Automático sigue la apariencia de Windows.</p>
+            <label class="fxrow"
+              >Modo oscuro
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="draftTheme() === 'dark' || (draftTheme() === 'auto' && systemDark())"
+                (change)="draftTheme.set($any($event.target).checked ? 'dark' : 'light')"
+              />
+            </label>
+            <label class="fxrow"
+              >Reducir movimiento en este puesto
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="draftReduceMotion()"
+                (change)="draftReduceMotion.set($any($event.target).checked)"
+              />
+            </label>
           } @else {
             <label class="inline-check"
               ><input

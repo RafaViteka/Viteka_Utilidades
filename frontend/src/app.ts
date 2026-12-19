@@ -192,6 +192,8 @@ export class AppComponent {
   });
   readonly paletteActive = computed(() => Math.min(this.paletteIndex(), Math.max(this.paletteResults().length - 1, 0)));
   readonly settingDialog = signal<'password' | 'appearance' | 'startup' | 'connection' | 'pharmacy' | null>(null);
+  readonly reduceMotion = signal(this.read<boolean>('appearance.reduceMotion') === true);
+  readonly draftReduceMotion = signal(false);
   readonly draftTheme = signal('auto');
   readonly draftStart = signal(false);
   readonly selectedUtility = signal<string | null>(null);
@@ -286,6 +288,9 @@ export class AppComponent {
       document.removeEventListener('wheel', wheel);
       clearTimeout(this.toastTimer);
       clearInterval(sessionTimer);
+    });
+    effect(() => {
+      document.documentElement.classList.toggle('still', this.reduceMotion());
     });
     effect(() => {
       const dark = this.theme() === 'dark' || (this.theme() === 'auto' && this.systemDark());
@@ -823,6 +828,7 @@ export class AppComponent {
     this.currentPassword = '';
     this.newPassword = '';
     this.repeatPassword = '';
+    this.draftReduceMotion.set(this.reduceMotion());
     this.draftTheme.set(this.theme());
     this.draftStart.set(this.openFavorites());
     this.settingDialog.set(kind);
@@ -839,6 +845,8 @@ export class AppComponent {
         const theme = this.draftTheme();
         await this.bridge.call('settings.theme', { theme });
         this.theme.set(theme);
+        this.reduceMotion.set(this.draftReduceMotion());
+        this.store('appearance.reduceMotion', this.reduceMotion());
       } else {
         const enabled = this.draftStart();
         await this.bridge.call('settings.start', { enabled });
