@@ -1,5 +1,5 @@
-# Viteka Conecta 0.18.27
+# Viteka Conecta 0.18.28
 
-- Inicio de sesión con entrada progresiva, iluminación que sigue al puntero y reflejo en Entrar.
-- Botón para mostrar u ocultar la contraseña y aviso visual al fallar el acceso.
-- Los controles se pueden usar desde el primer momento. Se respeta Reducir movimiento.
+- Corregidos los colores del panel de documentación y los botones de Cotejo.
+- Mayor contraste en los dos temas para estados, acciones, controles desactivados y foco.
+- Entrada del login más visible, con opción de repetirla. Se respetan los ajustes de movimiento de Windows y de la aplicación.

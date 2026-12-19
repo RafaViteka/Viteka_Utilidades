@@ -3,14 +3,18 @@
   --card: #fff;
   --sidebar: #fcfcf8;
   --ink: #05302b;
-  --muted: #586a63;
+  --muted: #405951;
+  --green: #086653;
+  --focus: #076451;
+  --warning-strong: #92500a;
+  --control-line: #71847c;
   --line: #e0e5e1;
   --surface: #f1f4f1;
   --active: #e4f1eb;
   --shadow: 0 12px 40px #05302b0d;
 }
 .hero h1 em {
-  background: linear-gradient(105deg, #07555c, #0b8069 48%, #3dbb93);
+  background: linear-gradient(105deg, #05302b, #07555c 48%, #097661);
   background-clip: text;
   color: transparent;
 }
@@ -28,7 +32,7 @@ nav button.active v-icon {
   color: #b8e36a;
 }
 .section-label {
-  color: #0b8069;
+  color: var(--green);
 }
 .resource,
 .contactbar {
@@ -110,7 +114,7 @@ nav button.active v-icon {
     radial-gradient(ellipse at 17% 0%, #3dbb9324, transparent 50%),
     radial-gradient(ellipse at 100% 80%, #b8e36a15, transparent 45%), var(--paper);
 }
-aside {
+.layout > aside {
   background: linear-gradient(165deg, #063934, #052f30 45%, #021f22);
   --ink: #f4fffc;
   --muted: #bad6cf;
@@ -123,27 +127,27 @@ aside {
   color: white;
   box-shadow: 5px 0 26px #05302b16;
 }
-aside nav button.active {
+.layout > aside nav button.active {
   background: linear-gradient(105deg, #bcf3c8, #84e8c9);
   box-shadow:
     0 0 19px #66eabd46,
     inset 0 1px #fff9;
   color: #05302b;
 }
-aside nav button.active v-icon,
-html[data-theme] aside nav button.active v-icon {
+.layout > aside nav button.active v-icon,
+html[data-theme] .layout > aside nav button.active v-icon {
   color: #05302b;
 }
-aside nav button:not(.active):hover,
+.layout > aside nav button:not(.active):hover,
 .menu-toggle:hover,
 .logout-button:hover,
 .palette-trigger:hover {
   background: #ffffff1a;
   color: white;
 }
-aside .menu-toggle,
-aside .palette-trigger,
-aside .logout-button {
+.layout > aside .menu-toggle,
+.layout > aside .palette-trigger,
+.layout > aside .logout-button {
   color: #e5fff7;
   background: #ffffff0c;
 }
@@ -281,7 +285,7 @@ main > .page-head,
   box-shadow: 0 0 10px #b8e36ab3;
 }
 
-aside .palette-trigger kbd {
+.layout > aside .palette-trigger kbd {
   background: #ffffff14;
   color: #e3fff8;
 }
@@ -294,7 +298,7 @@ aside .palette-trigger kbd {
   opacity: 0.6;
 }
 .auth-card .primary:focus-visible,
-aside button:focus-visible,
+.layout > aside button:focus-visible,
 .priority button:focus-visible {
   outline: 2px solid #b8e36a;
   outline-offset: 2px;
@@ -344,12 +348,12 @@ html.still *::after {
   background: radial-gradient(ellipse 40% 42% at 50% 32%, #36ffc543, transparent 90%);
   transform: translate(var(--halo-x, 0%), var(--halo-y, 0%));
   transition: transform 0.65s ease-out;
-  animation: login-light 5.8s ease-out;
+  animation: login-light 6s ease-in-out;
 }
 .login-screen .auth-card {
   position: relative;
   background: linear-gradient(153deg, #0d584dd9, #082e32e8 51%, #091d24f7);
-  animation: login-rise 0.95s cubic-bezier(0.15, 0.7, 0.25, 1);
+  animation: login-rise 1.25s 0.12s cubic-bezier(0.22, 0.74, 0.27, 1) backwards;
 }
 .login-screen .auth-card:before {
   content: '';
@@ -363,35 +367,36 @@ html.still *::after {
 }
 .login-screen .auth-card > :is(img, h1, p:not(.error), .eyebrow),
 .login-screen form > :is(label, .secret-field, button) {
-  animation: login-show 0.58s both;
-  animation-delay: var(--offset, 0.15s);
+  animation: login-show 0.72s backwards;
+  animation-delay: var(--offset, 0.42s);
 }
 .login-screen .eyebrow {
-  --offset: 0.32s;
+  --offset: 0.6s;
 }
 .login-screen h1 {
-  --offset: 0.43s;
+  --offset: 0.76s;
 }
 .login-screen p {
-  --offset: 0.55s;
+  --offset: 0.92s;
 }
 .login-screen form > label {
-  --offset: 0.68s;
+  --offset: 1.07s;
 }
 .login-screen .secret-field {
-  --offset: 0.8s;
+  --offset: 1.22s;
   display: grid;
   gap: 7px;
   font-size: var(--fs-sm);
 }
 .login-screen .primary {
-  --offset: 0.92s;
+  --offset: 1.37s;
   position: relative;
   overflow: hidden;
 }
-.login-screen .auth-card.login-ready,
-.login-screen .auth-card.login-ready > *,
-.login-screen .login-ready form > * {
+.login-screen form:focus-within > :is(label, .secret-field, button),
+.login-screen.reset-motion *,
+.login-screen.reset-motion::before,
+.login-screen.reset-motion *::before {
   animation: none;
 }
 .login-field {
@@ -456,7 +461,7 @@ html.still *::after {
   pointer-events: none;
   background: linear-gradient(110deg, transparent 30%, #ffffff93, transparent 70%);
   transform: translateX(-110%);
-  animation: login-sweep 0.95s 2.4s;
+  animation: login-sweep 1.15s 3.65s;
 }
 .login-screen .primary:is(:hover, :focus-visible):before {
   animation: login-sweep 0.75s;
@@ -493,23 +498,198 @@ html.still *::after {
 @keyframes login-rise {
   from {
     opacity: 0;
-    transform: translateY(38px) scale(0.93);
+    box-shadow: 0 0 80px #32c89280;
     filter: blur(6px);
   }
 }
 @keyframes login-show {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    filter: blur(3px);
   }
 }
 @keyframes login-light {
   0% {
     opacity: 0;
-    transform: translateX(-22%);
+    transform: translate(-29%, 12%);
   }
   45% {
     opacity: 1;
-    transform: translateX(15%);
+    transform: translate(22%, -5%);
   }
+  75% {
+    transform: translate(-12%, 8%);
+  }
+}
+
+/* Controles de trabajo. Los colores del menú solo pertenecen al menú. */
+html[data-theme='dark'] {
+  --control-line: #88aaa1;
+  --focus: #b8e36a;
+  --warning-strong: #ffcd83;
+}
+html[data-theme='light'] .favorite-toggle.on {
+  color: #875600;
+}
+html[data-theme='dark'] .favorite-toggle.on {
+  color: #ffdc76;
+}
+html[data-theme='dark'] .export-options v-icon {
+  color: var(--green);
+}
+html[data-theme='dark'] .toast v-icon {
+  color: #07555c;
+}
+html[data-theme='dark'] .toast[data-kind='warn'] v-icon {
+  color: #794600;
+}
+.toast {
+  pointer-events: none;
+}
+viteka-app:has(.documentation-side) > .toast {
+  bottom: auto;
+  top: 14px;
+}
+html
+  .layout
+  .main-area
+  :is(
+    .button-secondary,
+    .history-button,
+    .attachment-button,
+    .view-attachments,
+    .counter button,
+    .icon-button,
+    .favorite-toggle,
+    .draft-button:not(:enabled),
+    input:not([type='checkbox'], [type='radio']),
+    select,
+    textarea
+  ) {
+  border-color: var(--control-line);
+}
+html
+  .layout
+  .main-area
+  :is(.history-button, .attachment-button, .counter button, .view-attachments):hover:not(:disabled) {
+  background: var(--active);
+  border-color: var(--green);
+  color: var(--ink);
+}
+html .layout .main-area .documentation-side .attachment-button:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+html .layout .main-area :is(input, textarea, button, select):focus-visible,
+.dialog :is(button, input, textarea, select):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--card);
+}
+html .layout .main-area .priority button:focus-visible {
+  outline-color: #b8e36a;
+}
+html[data-theme] :is(button, input, select, textarea):disabled:not(.login-screen *) {
+  opacity: 1 !important;
+  color: var(--muted) !important;
+  background: var(--surface) !important;
+  border-color: var(--control-line) !important;
+  border-style: dashed;
+  box-shadow: none;
+  transform: none;
+  cursor: not-allowed;
+}
+html[data-theme] button:disabled v-icon {
+  color: inherit;
+}
+html .login-screen .primary:disabled {
+  opacity: 1;
+  color: #d4e5e0;
+  background: #274744;
+  border: 1px dashed #85b3a5;
+  box-shadow: none;
+}
+.login-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.login-replay {
+  border: 0;
+  background: none;
+  color: #b8e36a;
+  padding: 4px 0;
+  font-weight: 650;
+}
+.login-replay:hover {
+  text-decoration: underline;
+}
+.login-meta .system-motion {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-meta .system-motion {
+    display: inline;
+  }
+  .login-replay {
+    display: none;
+  }
+}
+.login-screen .auth-card::before {
+  animation: beam-travel 5.9s ease-in-out;
+}
+.login-screen .auth-card::after {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  animation: card-glow 5.9s ease-in-out;
+}
+.login-screen .primary:disabled::before {
+  animation: none;
+}
+@keyframes beam-travel {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  22% {
+    background-position: 0;
+    transform: translateX(-5%);
+    opacity: 1;
+  }
+  60% {
+    transform: translateX(5%);
+    opacity: 0.85;
+  }
+}
+@keyframes card-glow {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  23% {
+    opacity: 1;
+    box-shadow:
+      -12px -16px 48px -12px #63ffce9c,
+      inset 0 2px #acffdb;
+  }
+  59% {
+    opacity: 1;
+    box-shadow:
+      14px 5px 52px -10px #39eabd87,
+      inset -2px 0 #80ffd3;
+  }
+  80% {
+    opacity: 0.75;
+    box-shadow:
+      0 12px 35px -12px #b8e36a88,
+      inset 0 -2px #c8ff99;
+  }
+}
+.login-screen.reset-motion .auth-card::after {
+  animation: none;
 }

@@ -1,9 +1,8 @@
 @if (loading()) {
   <div class="auth-shell"><p>Preparando tu espacio de trabajo…</p></div>
 } @else if (!user()) {
-  <div class="auth-shell login-screen" (pointermove)="loginLight($event)" (window:blur)="showSecret.set(false)">
-    <section #loginCard class="auth-card" [class.login-failed]="loginFailed()"
-      (focusin)="loginCard.classList.add('login-ready')">
+  <div class="auth-shell login-screen" #screen (pointermove)="loginLight($event)" (window:blur)="showSecret.set(false)">
+    <section class="auth-card" [class.login-failed]="loginFailed()">
       <img class="auth-brand" src="logotipo.png" alt="Viteka" />
       <div class="eyebrow">UTILIDADES PARA TU FARMACIA</div>
       <h1>Iniciar sesión</h1>
@@ -41,7 +40,15 @@
       @if (!bridge.native) {
         <p class="connection-help">El acceso con contraseña está disponible en la aplicación Windows.</p>
       }
-      <small class="auth-version">Viteka Conecta · {{ version() }}</small>
+      <div class="auth-version login-meta">
+        <span>Viteka Conecta · {{ version() }}</span>
+        @if (reduceMotion()) {
+          <span>Movimiento reducido en este puesto</span>
+        } @else {
+          <button type="button" class="login-replay" (click)="replayLogin(screen)">↻ Repetir animación</button>
+          <span class="system-motion">Movimiento reducido en Windows</span>
+        }
+      </div>
     </section>
   </div>
 } @else if (user()?.mustChangePassword) {

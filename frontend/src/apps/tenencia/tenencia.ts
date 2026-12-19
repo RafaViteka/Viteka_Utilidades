@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, output, input, effect, OnInit, HostListener } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, signal, output, input, effect, OnInit, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { DesktopBridge } from '../../bridge';
@@ -90,6 +90,7 @@ interface TenenciaPolicySettings {
   styleUrl: './tenencia.css',
 })
 export class TenenciaComponent implements OnInit {
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private bridge = inject(DesktopBridge);
   private sanitizer = inject(DomSanitizer);
   readonly back = output<void>();
@@ -870,6 +871,7 @@ export class TenenciaComponent implements OnInit {
       this.error.set(`No se pudo leer el archivo. ${this.message(e)}`);
     }
     input.value=''; this.cotejoAttachments = [...this.cotejoAttachments];
+    this.changeDetector.markForCheck();
     if (files.length) { this.cotejoDirty.set(true); this.cotejoDraftSaved.set(false); }
   }
   removeCotejoFile(id: string) { this.cotejoAttachments = this.cotejoAttachments.filter((file) => file.id !== id); this.cotejoDirty.set(true); this.cotejoDraftSaved.set(false); }

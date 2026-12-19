@@ -348,3 +348,5 @@ tr.muted td {
     grid-template-columns: 1fr;
   }
 }
+:host-context(html[data-theme='dark']) .danger.text-button,
+:host-context(html[data-theme='dark']) .icon-mini.danger:hover:not(:disabled) {color:#ffb6ad}

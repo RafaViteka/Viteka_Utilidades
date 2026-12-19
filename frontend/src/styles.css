@@ -118,7 +118,7 @@ v-icon svg {
 .layout.collapsed {
   grid-template-columns: 76px minmax(0, 1fr);
 }
-aside {
+.layout > aside {
   position: sticky;
   top: 0;
   height: 100vh;
@@ -1785,7 +1785,7 @@ kbd {
   padding: 14px 4px;
 }
 .user-row.inactive {
-  opacity: 0.6;
+  color: var(--muted);
 }
 .avatar {
   width: 40px;

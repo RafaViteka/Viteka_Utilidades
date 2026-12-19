@@ -369,7 +369,8 @@ thead th {
 .article-inactive td,
 .article-inactive .article-select { color: #c93838; }
 .article-inactive .article-select { font-weight: 650; }
-.tenencia-medications tr.expiry-muted { opacity: .2; }
+.tenencia-medications tr.expiry-muted { color: var(--muted); }
+.tenencia-medications tr.expiry-muted td { background:var(--surface); font-style:italic; }
 tbody tr:hover td {
   background: var(--surface);
 }
@@ -1110,4 +1111,14 @@ td.center .row-state {
 }
 .report-dialog select {
   max-width: 100%;
+}
+@media screen {
+ .history-status.complete { background:#def4e5; color:#075333; }
+ .history-status.draft { background:#fff1cc; color:#744200; }
+ .cotejo-state[data-complete='true'] { background:#076345; }
+ .article-inactive td,.article-inactive .article-select { color:#9d201e; }
+ .danger-text { color:#9d201e!important; }
+ :host-context(html[data-theme='dark']) .article-inactive td,
+ :host-context(html[data-theme='dark']) .article-inactive .article-select,
+ :host-context(html[data-theme='dark']) .danger-text {color:#ffb6ad!important}
 }

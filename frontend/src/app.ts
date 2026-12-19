@@ -250,6 +250,14 @@ export class AppComponent {
   readonly showSecret = signal(false);
   readonly loginFailed = signal(false);
   private readonly motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  replayLogin(screen: HTMLElement) {
+    if (this.busy() || this.reduceMotion() || this.motionPreference.matches) return;
+    this.showSecret.set(false);
+    this.loginFailed.set(false);
+    screen.classList.add('reset-motion');
+    void screen.offsetWidth;
+    screen.classList.remove('reset-motion');
+  }
   loginLight(event: PointerEvent) {
     if (this.reduceMotion() || this.motionPreference.matches || event.pointerType === 'touch') return;
     const target = event.currentTarget as HTMLElement;
