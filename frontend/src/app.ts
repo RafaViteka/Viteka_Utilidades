@@ -247,6 +247,18 @@ export class AppComponent {
   readonly nixMessage = signal('');
   readonly nixResult = signal<NixFarmaResponse | null>(null);
   readonly oracleCodeLabel = computed(() => (this.nixResult()?.oracleCode ?? 0).toString().padStart(5, '0'));
+  readonly showSecret = signal(false);
+  readonly loginFailed = signal(false);
+  private readonly motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  loginLight(event: PointerEvent) {
+    if (this.reduceMotion() || this.motionPreference.matches || event.pointerType === 'touch') return;
+    const target = event.currentTarget as HTMLElement;
+    const x = event.clientX / window.innerWidth;
+    const y = event.clientY / window.innerHeight;
+    target.style.setProperty('--beam', (20 + 60 * x).toFixed(1) + '%');
+    target.style.setProperty('--halo-x', ((x - 0.5) * 38).toFixed(1) + '%');
+    target.style.setProperty('--halo-y', ((y - 0.5) * 30).toFixed(1) + '%');
+  }
   loginName = '';
   loginPassword = '';
   currentPassword = '';
@@ -559,6 +571,9 @@ export class AppComponent {
     this.ready.set(true);
   }
   async login() {
+    if (this.busy()) return;
+    this.showSecret.set(false);
+    this.loginFailed.set(false);
     this.busy.set(true);
     this.error.set('');
     try {
@@ -570,6 +585,7 @@ export class AppComponent {
       this.page.set('Inicio');
       if (!result.user.mustChangePassword) await this.afterLogin();
     } catch (e) {
+      this.loginFailed.set(true);
       this.error.set(this.message(e));
     } finally {
       this.loginPassword = '';

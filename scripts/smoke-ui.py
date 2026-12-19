@@ -204,7 +204,25 @@ with sync_playwright() as p:
  page.get_by_role('heading',name='Iniciar sesión',exact=True).wait_for()
  assert page.get_by_role('navigation').count()==0
  assert page.get_by_role('heading',name='Conexión a Nixfarma').count()==0
+ page.wait_for_timeout(1600)
  page.screenshot(path=str(artifacts/'angular-login.png'),full_page=True)
+ secret=page.locator('input[name="loginPassword"]')
+ expect(secret).to_have_attribute('type','password')
+ expect(secret).to_have_value('')
+ page.get_by_label('Usuario',exact=True).fill('Cuenta de ejemplo')
+ secret.fill('clave de ejemplo')
+ page.get_by_role('button',name='Mostrar contraseña',exact=True).click()
+ expect(secret).to_have_attribute('type','text')
+ page.evaluate("window.dispatchEvent(new Event('blur'))")
+ expect(secret).to_have_attribute('type','password')
+ page.get_by_role('button',name='Mostrar contraseña',exact=True).click()
+ page.get_by_role('button',name='Entrar',exact=True).click()
+ expect(page.locator('.login-failed [role=alert]')).to_be_visible()
+ expect(secret).to_have_attribute('type','password')
+ expect(secret).to_have_value('')
+ page.emulate_media(reduced_motion='reduce')
+ assert page.locator('.auth-card').evaluate("e => getComputedStyle(e).animationName") == 'none'
+ page.emulate_media(reduced_motion='no-preference')
  def login(name,password,new_password=None):
   page.get_by_label('Usuario',exact=True).fill(name);page.get_by_label('Contraseña',exact=True).fill(password);page.get_by_role('button',name='Entrar',exact=True).click()
   if new_password:

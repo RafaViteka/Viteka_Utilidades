@@ -1,8 +1,9 @@
 @if (loading()) {
   <div class="auth-shell"><p>Preparando tu espacio de trabajo…</p></div>
 } @else if (!user()) {
-  <div class="auth-shell">
-    <section class="auth-card">
+  <div class="auth-shell login-screen" (pointermove)="loginLight($event)" (window:blur)="showSecret.set(false)">
+    <section #loginCard class="auth-card" [class.login-failed]="loginFailed()"
+      (focusin)="loginCard.classList.add('login-ready')">
       <img class="auth-brand" src="logotipo.png" alt="Viteka" />
       <div class="eyebrow">UTILIDADES PARA TU FARMACIA</div>
       <h1>Iniciar sesión</h1>
@@ -11,22 +12,25 @@
       }
       <p>Accede con tu cuenta de Viteka Conecta.</p>
       <form (ngSubmit)="login()" class="account-form">
-        <label
-          >Usuario<input
-            name="loginName"
-            [(ngModel)]="loginName"
-            autocomplete="username"
-            maxlength="64"
-            required /></label
-        ><label
-          >Contraseña<input
-            name="loginPassword"
-            [(ngModel)]="loginPassword"
-            type="password"
-            autocomplete="current-password"
-            maxlength="128"
-            required
-        /></label>
+        <label>Usuario
+          <span class="login-field">
+            <input name="loginName" [(ngModel)]="loginName" autocomplete="username" maxlength="64" required />
+          </span>
+        </label>
+        <div class="secret-field">
+          <label for="loginSecret">Contraseña</label>
+          <div class="login-field">
+            <input id="loginSecret" name="loginPassword" [(ngModel)]="loginPassword"
+              [type]="showSecret() ? 'text' : 'password'" autocomplete="current-password" maxlength="128" required />
+            <button type="button" class="secret-eye" [attr.aria-label]="showSecret() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [disabled]="busy()" (click)="showSecret.set(!showSecret())">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                <path class="slash" [class.visible-secret]="showSecret()" d="M3 3L21 21"/>
+              </svg>
+            </button>
+          </div>
+        </div>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }

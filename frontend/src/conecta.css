@@ -327,3 +327,189 @@ html.still *::after {
     color: CanvasText !important;
   }
 }
+
+/* Efectos exclusivos del acceso. Los controles permanecen disponibles. */
+.login-screen {
+  isolation: isolate;
+  position: relative;
+  overflow: clip;
+  background: radial-gradient(ellipse at 50% 32%, #0b433e, transparent 58%), linear-gradient(150deg, #03191b, #060f15);
+}
+.login-screen:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: radial-gradient(ellipse 40% 42% at 50% 32%, #36ffc543, transparent 90%);
+  transform: translate(var(--halo-x, 0%), var(--halo-y, 0%));
+  transition: transform 0.65s ease-out;
+  animation: login-light 5.8s ease-out;
+}
+.login-screen .auth-card {
+  position: relative;
+  background: linear-gradient(153deg, #0d584dd9, #082e32e8 51%, #091d24f7);
+  animation: login-rise 0.95s cubic-bezier(0.15, 0.7, 0.25, 1);
+}
+.login-screen .auth-card:before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 6%;
+  width: 88%;
+  height: 2px;
+  background: radial-gradient(ellipse at var(--beam, 50%) 50%, #cbffe2, transparent 51%);
+  filter: drop-shadow(0 0 7px #6fffda);
+}
+.login-screen .auth-card > :is(img, h1, p:not(.error), .eyebrow),
+.login-screen form > :is(label, .secret-field, button) {
+  animation: login-show 0.58s both;
+  animation-delay: var(--offset, 0.15s);
+}
+.login-screen .eyebrow {
+  --offset: 0.32s;
+}
+.login-screen h1 {
+  --offset: 0.43s;
+}
+.login-screen p {
+  --offset: 0.55s;
+}
+.login-screen form > label {
+  --offset: 0.68s;
+}
+.login-screen .secret-field {
+  --offset: 0.8s;
+  display: grid;
+  gap: 7px;
+  font-size: var(--fs-sm);
+}
+.login-screen .primary {
+  --offset: 0.92s;
+  position: relative;
+  overflow: hidden;
+}
+.login-screen .auth-card.login-ready,
+.login-screen .auth-card.login-ready > *,
+.login-screen .login-ready form > * {
+  animation: none;
+}
+.login-field {
+  display: block;
+  position: relative;
+}
+.login-field:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  background: linear-gradient(90deg, #3dbb93, #b8e36a);
+  transform: scaleX(0);
+  transition: transform 0.26s;
+}
+.login-field:focus-within:after {
+  transform: scaleX(1);
+}
+.login-screen #loginSecret {
+  padding-right: 46px;
+}
+#loginSecret::-ms-reveal {
+  display: none;
+}
+.secret-eye {
+  position: absolute;
+  right: 4px;
+  top: 3px;
+  bottom: 3px;
+  width: 36px;
+  border: 0;
+  background: transparent;
+  color: #abd4cc;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 8px;
+}
+.secret-eye:hover {
+  color: #b8e36a;
+}
+.secret-eye svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.secret-eye .slash {
+  stroke-dasharray: 30;
+  transition: stroke-dashoffset 0.2s;
+}
+.secret-eye .visible-secret {
+  stroke-dashoffset: 30;
+}
+.login-screen .primary:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 30%, #ffffff93, transparent 70%);
+  transform: translateX(-110%);
+  animation: login-sweep 0.95s 2.4s;
+}
+.login-screen .primary:is(:hover, :focus-visible):before {
+  animation: login-sweep 0.75s;
+}
+.login-screen .auth-card.login-failed {
+  animation: login-shake 0.32s ease-out;
+}
+.login-failed .secret-field .login-field {
+  border-radius: 11px;
+  animation: login-flash 0.85s;
+}
+@keyframes login-shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+@keyframes login-flash {
+  30% {
+    box-shadow:
+      0 0 0 1px #ff7769,
+      0 0 20px #ff4b5560;
+  }
+}
+@keyframes login-sweep {
+  to {
+    transform: translateX(110%);
+  }
+}
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(38px) scale(0.93);
+    filter: blur(6px);
+  }
+}
+@keyframes login-show {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes login-light {
+  0% {
+    opacity: 0;
+    transform: translateX(-22%);
+  }
+  45% {
+    opacity: 1;
+    transform: translateX(15%);
+  }
+}
