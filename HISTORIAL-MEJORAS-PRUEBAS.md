@@ -37,3 +37,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.105 · Preparación de pruebas
 2026-12-20 14:52 UTC · Tarjeta de tareas, favoritos y detección de reinicios en subcarpetas
+
+## 0.18.106 · Preparación de pruebas
+2026-12-20 15:06 UTC · Perfiles del portal en Configuración y selección de acceso en Inicio

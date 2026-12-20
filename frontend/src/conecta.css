@@ -722,3 +722,16 @@ dialog.ops::backdrop{background:#041c2199}
 .ops-head p{color:white}
 dialog.ops{color:var(--ink)}
 dialog.ops .task-row{padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-sm);margin:0}
+dialog.ops.profiles{background:var(--surface);color:var(--ink);text-align:left;line-height:1.45}
+.profiles :is(h2,h3,h4){margin:12px 0;color:var(--ink)}
+.profiles .dismiss{float:right}
+.profiles :is(button:not(.primary),input){background:var(--surface);color:var(--ink);border:1px solid var(--muted)}
+.profiles .profile-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:12px}
+.profile-row>:first-child{flex:1;min-width:130px}
+.profile-row small{display:block;color:var(--muted)}
+.profile-fields label{display:grid;font-weight:600;margin:10px 0}
+.profile-fields input{min-width:0;width:100%;margin:5px 0}
+.profiles .grants{display:flex;flex-wrap:wrap;gap:8px 18px;margin-bottom:18px}
+.profiles .grants label{display:flex;align-items:center;gap:4px}
+.profiles .grants input{width:17px;height:17px;accent-color:#08715c}
+.profiles .ops-head p{margin:4px 0 0;color:white}

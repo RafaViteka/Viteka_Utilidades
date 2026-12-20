@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.106
+
+Perfiles del portal en Configuración y selección de acceso en Inicio
+
 # Viteka Conecta 0.18.105
 
 Tarjeta de tareas, favoritos y detección de reinicios en subcarpetas

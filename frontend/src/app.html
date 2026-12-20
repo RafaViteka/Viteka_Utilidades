@@ -197,29 +197,7 @@
                 <div class="portal-icon"><v-icon name="user" /></div>
                 <span>ASISTENCIA</span>
               </div>
-              <dialog id="accounts" class="ops" #accounts (close)="resetAccount()">
-                <button style="float:right" (click)="accounts.close()">Cerrar</button>
-                <h2>Portal de soporte</h2>
-                <p>{{portalMessage()}}</p>
-                @for(a of availableAccounts();track a.id){
-                  <div><strong>{{a.label}}</strong>
-                  @if(a.allowed){<button class="primary" (click)="portalAction('open',a.id)">Entrar</button>}
-                  @if(a.manage){<button (click)="editAccount(a)">Editar permisos</button><button (click)="portalAction('delete',a.id)">Eliminar</button>}
-                  </div>
-                }
-                @if(user()?.canManageUsers){
-                  <h3>{{account.id?'Editar cuenta':'Añadir cuenta'}}</h3>
-                  <label>Nombre visible<input [(ngModel)]="account.label" maxlength="80"></label>
-                  <label>Correo<input type="email" autocomplete="off" [(ngModel)]="account.email"></label>
-                  <label>Contraseña<input type="password" autocomplete="new-password" [(ngModel)]="account.password"></label>
-                  @if(account.id){<p>Deja correo y contraseña vacíos para mantener el acceso actual.</p>}
-                  <h4>Asignar a roles completos</h4>
-                  @for(r of portalRoles;track r.id){<label><input type="checkbox" [checked]="account.roles.includes(r.id)" (change)="toggleGrant(account.roles,r.id)">{{r.name}}</label>}
-                  <h4>Asignar individualmente</h4>
-                  @for(u of users();track u.id){<label><input type="checkbox" [checked]="account.users.includes(u.id)" (change)="toggleGrant(account.users,u.id)">{{u.name}}</label>}
-                  <div><button class="primary" (click)="portalAction('save',account.id)">Guardar cuenta</button><button (click)="resetAccount()">Limpiar</button></div>
-                }
-              </dialog>
+
               <h2>Portal de soporte</h2>
               <p>Crea una solicitud, consulta nuestras respuestas y sigue su evolución.</p>
               <div class="priority-actions">
@@ -302,6 +280,18 @@
             <span>¿Prefieres escribirnos?</span><button (click)="copy('support-email')">Copiar correo de soporte</button
             ><button (click)="copy('info-email')">Copiar correo de información</button>
           </div>
+          <dialog id="accounts" class="ops profiles" aria-label="Elegir perfil" #accounts>
+            <button class="dismiss" (click)="accounts.close()">Cerrar</button>
+            <h2>Portal de soporte</h2>
+            <p role="status">{{portalMessage()}}</p>
+            @for(a of availableAccounts();track a.id){
+              @if(a.allowed){
+                <div class="profile-row"><strong>{{a.label}}</strong>
+                  <button class="primary" (click)="portalAction('open',a.id)">Entrar</button>
+                </div>
+              }
+            }
+          </dialog>
         } @else {
           @if (!inTenencia()) {
             <div class="page-head">
@@ -657,6 +647,44 @@
                 ><v-icon name="arrow" />
               </button>
               @if (user()?.canManageUsers) {
+                <button class="setting-row" (click)="beginProfiles();profiles.showModal()">
+                  <v-icon name="key"/><span><strong>Credenciales</strong>
+                  <small>Aplicaciones web, perfiles y permisos de acceso</small></span><v-icon name="arrow"/>
+                </button>
+                <dialog class="ops profiles" id="profiles" aria-label="Credenciales" #profiles (close)="resetAccount()">
+                  <button class="dismiss" (click)="profiles.close()">Cerrar</button>
+                  <h2>Credenciales</h2>
+                  <p>Aplicaciones del navegador integrado</p>
+                  <div class="ops-head"><strong>Portal de soporte</strong><p>soporte.viteka.es · Atlassian</p></div>
+                  <p role="status">{{portalMessage()}}</p>
+                  @if(!editingProfile()){
+                    @for(a of availableAccounts();track a.id){
+                      @if(a.manage){
+                        <div class="profile-row">
+                          <div><strong>{{a.label}}</strong><small>{{grants(a)}}</small></div>
+                          <button (click)="editAccount(a)">Editar perfil</button>
+                          <button (click)="portalAction('delete',a.id)">Eliminar</button>
+                        </div>
+                      }
+                    }
+                    <button class="primary" (click)="resetAccount();editingProfile.set(true)">Crear perfil</button>
+                  } @else {
+                    <h3>{{account.id?'Editar perfil':'Nuevo perfil'}}</h3>
+                    <div class="profile-fields">
+                  <label>Nombre del perfil<input [(ngModel)]="account.label" maxlength="80"></label>
+                  <label>Correo<input type="email" autocomplete="off" [(ngModel)]="account.email"></label>
+                  <label>Contraseña<input type="password" autocomplete="new-password" [(ngModel)]="account.password"></label>
+                  @if(account.id){<p>Deja correo y contraseña vacíos para mantener el acceso actual.</p>}
+                  </div><h4>Asignar a roles completos</h4><div class="grants">
+                  @for(r of portalRoles;track r.id){<label><input type="checkbox" [checked]="account.roles.includes(r.id)" (change)="toggleGrant(account.roles,r.id)">{{r.name}}</label>}
+                  </div><h4>Asignar individualmente</h4><div class="grants">
+                  @for(u of users();track u.id){<label><input type="checkbox" [checked]="account.users.includes(u.id)" (change)="toggleGrant(account.users,u.id)">{{u.name}}</label>}
+
+                    </div>
+                    <button class="primary" [disabled]="!account.label.trim() || !(account.roles.length || account.users.length) || ((!account.id || account.email || account.password) && (!account.email.includes('@') || !account.password))" (click)="portalAction('save',account.id)">Guardar perfil</button>
+                    <button (click)="resetAccount()">Cancelar</button>
+                  }
+                </dialog>
                 <button class="setting-row" (click)="openSetting('pharmacy')">
                   <v-icon name="home" /><span
                     ><strong>Datos de la farmacia</strong><small>Provincia, localidad y datos de contacto</small></span

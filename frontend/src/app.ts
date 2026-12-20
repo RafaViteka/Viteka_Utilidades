@@ -977,8 +977,17 @@ export class AppComponent {
   portalMessage=signal('');
   portalRoles=[{id:'User',name:'Usuarios'},{id:'Administrator',name:'Administradores'},{id:'SuperAdministrator',name:'Superadministradores'}];
   account={id:'',label:'',email:'',password:'',roles:[] as string[],users:[] as string[]};
-  resetAccount(){this.account={id:'',label:'',email:'',password:'',roles:[],users:[]}}
-  editAccount(a:any){this.resetAccount();this.account={...this.account,id:a.id,label:a.label,users:[...a.users],roles:[...a.roles]}}
+  editingProfile=signal(false);
+  beginProfiles(){
+    this.resetAccount();this.availableAccounts.set([]);this.users.set([]);
+    this.portalMessage.set('Consultando perfiles…');void this.loadUsers();void this.portalAction('list');
+  }
+  grants(a:{roles:string[],users:string[]}){
+    return [...this.portalRoles.filter(r=>a.roles.includes(r.id)).map(r=>r.name),
+      ...a.users.map(id=>this.users().find(u=>u.id===id)?.name||'Usuario no disponible')].join(' · ');
+  }
+  resetAccount(){this.editingProfile.set(false);this.account={id:'',label:'',email:'',password:'',roles:[],users:[]}}
+  editAccount(a:any){this.resetAccount();this.editingProfile.set(true);this.account={...this.account,id:a.id,label:a.label,users:[...a.users],roles:[...a.roles]}}
   toggleGrant(list:string[],id:string){if(list.includes(id))list.splice(list.indexOf(id),1);else list.push(id)}
   async portalAction(action:string,id=''){
     if(action==='delete'&&!confirm('¿Eliminar esta cuenta de Conecta?'))return;
@@ -989,7 +998,9 @@ export class AppComponent {
       if(action==='open')return;
       if(action==='list'){
         this.availableAccounts.set(res.accounts);
-        this.portalMessage.set(res.accounts.length?'Elige una cuenta. En el navegador pulsa Completar acceso asignado en cada paso.':'No hay cuentas asignadas.');
+        this.portalMessage.set(this.page()==='Configuración'
+          ? (res.accounts.some((a:any)=>a.manage)?'Perfiles disponibles':'Crea el primer perfil para esta aplicación.')
+          : (res.accounts.some((a:any)=>a.allowed)?'Elige un perfil. Pulsa Completar acceso asignado en el navegador.':'No tienes perfiles asignados. Consulta con el titular.'));
       }else{this.resetAccount();await this.portalAction('list')}
     }catch(e){this.portalMessage.set(this.message(e))}
   }
@@ -999,7 +1010,6 @@ export class AppComponent {
       if(this.page()!=='Inicio')this.go('Inicio');
       this.availableAccounts.set([]);this.resetAccount();this.portalMessage.set('Consultando cuentas…');
       setTimeout(()=>document.querySelector<HTMLDialogElement>('#accounts')?.showModal());
-      if(this.user()?.canManageUsers)void this.loadUsers();
       await this.portalAction('list');return;
     }
     try {
