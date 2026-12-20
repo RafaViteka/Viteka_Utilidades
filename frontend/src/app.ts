@@ -43,6 +43,13 @@ export class AppComponent {
   readonly page = signal<Page>('Inicio');
   readonly version = signal('');
   readonly reviewMode = signal(false);
+  readonly displayVersion = computed(() => this.formatVersion(this.version()));
+  formatVersion(v?: string | null) {
+    const m = v?.match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return v || '';
+    const base = m[1]+'.'+m[2].padStart(2,'0');
+    return this.reviewMode() ? base+'.'+m[3].padStart(3,'0') : base;
+  }
   readonly reviewDeviceId = signal('');
   async copyReviewId() {
     try {

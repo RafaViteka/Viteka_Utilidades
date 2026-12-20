@@ -9,9 +9,13 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 - 2026-12-20 00:10 UTC. Compilación 0.18.101 y recorrido automatizado superados. Aspecto de la ficha revisado. Preparación de publicación aislada.
 
+- 2026-12-20 00:17 UTC. Publicada revisión aislada para el PC de pruebas. Instalación, actualización y convivencia verificadas en Windows.
+
 ## 0.18.102 · Numeración de versiones
 - 2026-12-19 23:40 UTC. Pendiente. Formato visible X.YY.ZZZ.
 - 2026-12-20 00:06 UTC. Revisado el actualizador. La publicación y el inicio de la ventana dependen del número sin ceros iniciales. Se requiere adaptar y probar la presentación de forma compatible.
+
+- 2026-12-20 00:12 UTC. Preparada presentación con ceros en la copia de trabajo manteniendo el número interno. Compilación y recorrido automatizado local superados el 20/12/2026 a las 00:14 UTC. Pendiente de pruebas Windows y publicación.
 
 ## 0.18.103 · Tareas programadas
 - 2026-12-19 23:40 UTC. Pendiente. Gestión por roles, pausas, concurrencia, tareas existentes y auditoría. Pruebas exclusivamente con tareas ficticias.
@@ -20,4 +24,7 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 - 2026-12-19 23:40 UTC. Pendiente. Navegador integrado, perfiles y permisos de credenciales por usuario y rol.
 
 ## Pendiente de numerar · Animación de acceso
-- 2026-12-19 23:40 UTC. Pendiente de integración y verificación en Windows con logotipo existente.
+- 2026-12-19 23:40 UTC. En desarrollo en copia de trabajo. Luz superior y destello reforzados. Compilación y recorrido automatizado local superados el 20/12/2026 a las 00:14 UTC. Pendiente de comprobar el efecto en Windows y publicar una versión.
+
+## 0.18.102 · Preparación de pruebas
+2026-12-20 00:22 UTC · Ficha ampliada, numeración por edición y animación de acceso

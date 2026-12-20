@@ -693,3 +693,25 @@ html .login-screen .primary:disabled {
 .login-screen.reset-motion .auth-card::after {
   animation: none;
 }
+
+/* Acceso: luz visible durante la entrada y al repetir la animación. */
+.login-screen .auth-card:before {
+  left: -60%;
+  width: 60%;
+  height: 4px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #d6ffb7, transparent);
+  animation: viteka-login-beam 2.8s .25s ease both;
+}
+.login-screen .primary:before { animation: login-sweep 1.5s 1.5s ease both; }
+@keyframes viteka-login-beam {
+  from { transform: translateX(0); }
+  to { transform: translateX(275%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-screen .auth-card:before, .login-screen .primary:before { animation: none; }
+}
+html.still .login-screen .auth-card:before,
+html.still .login-screen .primary:before { animation: none; }
+.login-screen.reset-motion .auth-card:before,
+.login-screen.reset-motion .primary:before { animation: none; }

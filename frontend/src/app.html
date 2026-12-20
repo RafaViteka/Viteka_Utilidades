@@ -41,7 +41,7 @@
         <p class="connection-help">El acceso con contraseña está disponible en la aplicación Windows.</p>
       }
       <div class="auth-version login-meta">
-        <span>Viteka Conecta · {{ version() }}</span>
+        <span>Viteka Conecta · {{ displayVersion() }}</span>
         @if (reduceMotion()) {
           <span>Movimiento reducido en este puesto</span>
         } @else {
@@ -148,11 +148,11 @@
         <button
           class="update-badge"
           (click)="go('Actualizaciones')"
-          [attr.title]="'Viteka ' + update()?.version + ' disponible'"
+          [attr.title]="'Viteka ' + formatVersion(update()?.version) + ' disponible'"
           aria-label="Actualización disponible"
         >
           <v-icon name="download" /><span
-            ><strong>Actualización</strong><small>Versión {{ update()?.version }}</small></span
+            ><strong>Actualización</strong><small>Versión {{ formatVersion(update()?.version) }}</small></span
           >
         </button>
       }
@@ -388,7 +388,7 @@
                 <div class="tile"><v-icon name="download" /></div>
                 <div>
                   <h2>Tu aplicación, al día</h2>
-                  <p>Versión actual · {{ version() }}</p>
+                  <p>Versión actual · {{ displayVersion() }}</p>
                 </div>
               </div>
               <p class="update-copy">
@@ -416,7 +416,7 @@
               </p>
               @if (update()?.available) {
                 <div class="available-update">
-                  <h3>Versión {{ update()?.version }} disponible</h3>
+                  <h3>Versión {{ formatVersion(update()?.version) }} disponible</h3>
                   @if (user()?.canInstallUpdates && update()?.canInstallHere) {
                     <p>
                       La actualización se instala sola, sin asistente. Windows pedirá una única confirmación de permisos
@@ -615,7 +615,7 @@
                   ><strong>Actualizaciones</strong
                   ><small>{{
                     update()?.available
-                      ? 'Versión ' + update()?.version + ' disponible'
+                      ? 'Versión ' + formatVersion(update()?.version) + ' disponible'
                       : 'Buscar versiones y consultar el historial'
                   }}</small></span
                 >
@@ -639,15 +639,15 @@
             <details>
               <summary>Información de la aplicación</summary>
               <p><strong>Viteka Conecta</strong><br />Herramientas y servicios para tu farmacia</p>
-              <p>Versión {{ version() }}</p>
+              <p>Versión {{ displayVersion() }}</p>
               <p>Proveedor: Dinaro Partners, S.L. · NIF B72798168<br />Calle San Pedro, 35, 1.ª, 29200 Antequera (Málaga), España.<br />Contacto: conecta@viteka.es</p>
             </details>
           }
         }
       </main>
       @if (!inTenencia()) {
-        <footer>
-          <span>Centro de atención y recursos</span><span>Viteka Conecta · {{ version() }}</span>
+        <footer [attr.data-version]="version()">
+          <span>Centro de atención y recursos</span><span>Viteka Conecta · {{ displayVersion() }}</span>
         </footer>
       }
     </div>
@@ -668,8 +668,8 @@
       (click)="$event.stopPropagation()"
     >
       <div class="update-dialog-icon"><v-icon name="download" /></div>
-      <h2>Viteka {{ update()?.version }} está disponible</h2>
-      <p>¿Quieres actualizar ahora? Tienes la versión {{ version() }}.</p>
+      <h2>Viteka {{ formatVersion(update()?.version) }} está disponible</h2>
+      <p>¿Quieres actualizar ahora? Tienes la versión {{ displayVersion() }}.</p>
       <p class="update-dialog-note">
         Se instala sola, sin asistente. Windows pedirá una confirmación de permisos y Viteka volverá a abrirse con tu
         sesión iniciada.

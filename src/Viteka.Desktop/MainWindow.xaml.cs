@@ -157,7 +157,7 @@ public partial class MainWindow : Window
             stage = "login";
             await LoginSmoke("Viteka", "jupiter", "SmokeSuperPassword1");
             var superId = (await Access.RequireUserAsync()).Id;
-            await WaitForScript($"document.querySelector('footer')?.textContent.includes({JsonSerializer.Serialize(typeof(MainWindow).Assembly.GetName().Version?.ToString(3))}) === true");
+            await WaitForScript($"document.querySelector('footer')?.dataset.version === ({JsonSerializer.Serialize(typeof(MainWindow).Assembly.GetName().Version?.ToString(3))}) === true");
             await WaitForScript("Math.round(document.querySelector('aside').getBoundingClientRect().width) === 220");
             stage = "window-controls";
             if (Icon is null || !shell.HasNativeIcons || WindowState != WindowState.Maximized || !shell.WithinWorkArea()) throw new InvalidOperationException(shell.Diagnostics());

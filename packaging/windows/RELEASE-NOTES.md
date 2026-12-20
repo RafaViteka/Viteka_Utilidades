@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.102
+
+Ficha ampliada, numeración por edición y animación de acceso
+
 # Viteka Conecta 0.18.101
 
 - Ficha del artículo con stock, PVP y caducidad destacados.
