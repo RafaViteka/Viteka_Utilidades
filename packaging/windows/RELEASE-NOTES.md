@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.112
+
+Portal · Barra compacta y rellenado del perfil por pasos
+
 # Viteka Conecta 0.18.111
 
 Comparación de WebView2 y CefSharp sin credenciales en el PC de pruebas

@@ -55,3 +55,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.111 · Preparación de pruebas
 2026-12-20 16:13 UTC · Comparación de WebView2 y CefSharp sin credenciales en el PC de pruebas
+
+## 0.18.112 · Preparación de pruebas
+2026-12-20 16:22 UTC · Portal · Barra compacta y rellenado del perfil por pasos

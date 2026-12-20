@@ -18,8 +18,19 @@ public partial class MainWindow : Window
         var directory=Path.Combine(store.DirectoryPath,"Support",Guid.NewGuid().ToString("N"));
         using var web=new Microsoft.Web.WebView2.Wpf.WebView2();
         var panel=new System.Windows.Controls.DockPanel();
-        var fill=new System.Windows.Controls.Button{Content="Completar acceso asignado",Height=42};
-        System.Windows.Controls.DockPanel.SetDock(fill,System.Windows.Controls.Dock.Top);
+        var template=(System.Windows.Controls.ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
+        <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
+          <Border x:Name="body" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="body" Property="Opacity" Value="0.8"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="body" Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+        """);
+        var fill=new System.Windows.Controls.Button{Content="Rellenar perfil",ToolTip="Volver a completar el campo visible",Template=template,
+            Background=new SolidColorBrush(Color.FromRgb(184,227,106)),Foreground=Brushes.DarkSlateGray,Height=34,FontWeight=FontWeights.SemiBold,Padding=new Thickness(14,0,14,0)};
         const string direct="https://viteka-farmacias.atlassian.net/servicedesk/customer/portals";
         const string alias="https://soporte.viteka.es/";
         var bar=new System.Windows.Controls.WrapPanel{Background=new LinearGradientBrush(Color.FromRgb(5,49,44),Color.FromRgb(7,119,99),0)};
@@ -29,12 +40,12 @@ public partial class MainWindow : Window
         System.Windows.Controls.DockPanel.SetDock(info,System.Windows.Controls.Dock.Top);
         panel.Children.Add(bar);panel.Children.Add(info);panel.Children.Add(web);
         fill.Margin=new Thickness(5);
-        bar.Children.Add(fill);
+
         var win=new Window{Owner=this,Title="Viteka · Portal de soporte",Content=panel,Width=Math.Min(1100,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var closed=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         win.Closed+=(_,_)=>closed.TrySetResult(true);
         fill.IsEnabled=false;
-        fill.Content="Abriendo el portal de soporte…";
+
         win.Show();
         win.Activate();
         opened();
@@ -52,16 +63,23 @@ public partial class MainWindow : Window
         core.Settings.AreDefaultContextMenusEnabled=false;
         core.NewWindowRequested+=(_,args)=>args.Handled=true;
         core.PermissionRequested+=(_,args)=>args.State=CoreWebView2PermissionState.Deny;
-        void Tool(string text,Action click){
-            var button=new System.Windows.Controls.Button{Content=text,Padding=new Thickness(12,4,12,4),Margin=new Thickness(4),Height=42,Background=Brushes.White,Foreground=Brushes.DarkSlateGray};
+        void Tool(string text,string hint,Action click){
+            var button=new System.Windows.Controls.Button{Content=text,ToolTip=hint,Template=template,FontSize=16,Padding=new Thickness(11,0,11,0),Margin=new Thickness(3,5,3,5),Height=34,Background=new SolidColorBrush(Color.FromArgb(42,255,255,255)),Foreground=Brushes.White};
             button.Click+=(_,_)=>click();
             bar.Children.Add(button);
         }
-        Tool("← Atrás",()=>{if(core.CanGoBack)core.GoBack();});
-        Tool("Adelante →",()=>{if(core.CanGoForward)core.GoForward();});
-        Tool("Recargar",()=>core.Reload());
-        Tool("Acceso directo",()=>core.Navigate(direct));
-        Tool("Vía Viteka",()=>core.Navigate(alias));
+        Tool("←","Atrás",()=>{if(core.CanGoBack)core.GoBack();});
+        Tool("→","Adelante",()=>{if(core.CanGoForward)core.GoForward();});
+        Tool("↻","Recargar",()=>core.Reload());
+        bar.Children.Add(new System.Windows.Controls.TextBlock{Text="Portal de soporte",Foreground=Brushes.White,FontSize=16,FontWeight=FontWeights.SemiBold,Margin=new Thickness(16,0,24,0),VerticalAlignment=VerticalAlignment.Center});
+        bar.Children.Add(fill);
+        var routes=new System.Windows.Controls.ContextMenu();
+        void Route(string name,string url){
+            var option=new System.Windows.Controls.MenuItem{Header=name};
+            option.Click+=(_,_)=>core.Navigate(url);routes.Items.Add(option);
+        }
+        Route("Acceso directo a Atlassian",direct);Route("Vía soporte.viteka.es",alias);
+        Tool("•••","Rutas de acceso",()=>routes.IsOpen=true);
         core.DownloadStarting+=(_,args)=>{args.Cancel=true;status.Text="Descarga bloqueada en el portal integrado.";};
         var timer=new Stopwatch();
         string host="";
@@ -74,18 +92,55 @@ public partial class MainWindow : Window
             host=url.Host;
             status.Text="Conectando con "+host+"…";
         };
-        fill.Click+=async(_,_)=>{
+        const string probe="""
+        (()=>{
+          const {origin,pathname}=location;
+          const jira=origin==='https://viteka-farmacias.atlassian.net' && /^\/servicedesk\/customer\/user\/login\/?$/.test(pathname);
+          const identity=origin==='https://id.atlassian.com' && /^\/login(\/|$)/.test(pathname);
+          if(!(jira||identity)||window!==window.top)return '';
+          const visible=selector=>Array.from(document.querySelectorAll(selector)).find(e=>e.getClientRects().length&&!e.disabled&&!e.readOnly&&getComputedStyle(e).visibility==='visible');
+          const password=visible('input[type=password]:not([autocomplete=new-password])');
+          const email=visible('input[type=email],input[autocomplete=username],input[name=username],input[name=email],input#username,input#email');
+          const field=password||email;
+          if(!field||field.value)return '';
+          const kind=password?'password':'email';
+          /*apply*/
+          return kind;
+        })()
+        """;
+        bool busyFill=false;
+        var completed=new HashSet<string>();
+        var poll=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(650)};
+        var deadline=DateTime.UtcNow.AddMinutes(3);
+        async Task Populate(bool manual){
+            if(busyFill||!win.IsVisible||!fill.IsEnabled)return;
+            busyFill=true;
             try{
+                string? kind=JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync(probe));
+                if(kind is not ("email" or "password")){
+                    if(manual)status.Text="Abre el formulario de acceso y deja vacío el campo que quieras completar.";
+                    return;
+                }
+                if(!manual&&completed.Contains(kind))return;
                 if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
                 var data=await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="use",id}));
-                var result=await core.ExecuteScriptAsync("(()=>{if(!['https://id.atlassian.com','https://viteka-farmacias.atlassian.net'].includes(location.origin)||!/^\\/(login|servicedesk\\/customer\\/user\\/login)(\\/|$)/.test(location.pathname))return false;const a="+data.GetRawText()+";const set=(el,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}))};const e=document.querySelector('input[type=email],input[name=username]'),p=document.querySelector('input[type=password]');if(e)set(e,a.email);if(p)set(p,a.password);return !!(e||p)})()");
-                if(result!="true")MessageBox.Show(win,"Abre el formulario de acceso de Atlassian y vuelve a pulsar Completar.");
-            }catch{if(win.IsVisible)MessageBox.Show(win,"No se pudo validar el acceso a la cuenta.");}
-        };
+                if(!win.IsVisible||!fill.IsEnabled)return;
+                string script=probe.Replace("/*apply*/","if(kind!=="+JsonSerializer.Serialize(kind)+")return '';const value="+data.GetProperty(kind).GetRawText()+
+                    ";Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,value);for(const type of ['input','change'])field.dispatchEvent(new Event(type,{bubbles:true}));if(field.value!==value)return '';");
+                if(await core.ExecuteScriptAsync(script)!=JsonSerializer.Serialize(kind))return;
+                completed.Add(kind);
+                status.Text=kind=="email"?"Correo completado · Pulsa Siguiente para continuar.":"Contraseña completada · Confirma el acceso en Atlassian.";
+                if(kind=="password")poll.Stop();
+            }catch{poll.Stop();status.Text="No se pudo completar el perfil. Comprueba los permisos y vuelve a intentarlo.";}
+            finally{busyFill=false;}
+        }
+        poll.Tick+=async(_,_)=>{if(DateTime.UtcNow>deadline||!win.IsVisible)poll.Stop();else await Populate(false);};
+        win.Closed+=(_,_)=>poll.Stop();
+        fill.Click+=async(_,_)=>await Populate(true);
         core.NavigationCompleted+=(_,args)=>{
             if(args.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;
             bool ok=args.IsSuccess&&args.HttpStatusCode<400;
-            fill.Content="Completar acceso asignado";
+            if(ok&&win.IsVisible&&!completed.Contains("password"))poll.Start();
             fill.IsEnabled=ok;
             status.Text=host+" · "+timer.ElapsedMilliseconds+" ms · "+(ok?"Página cargada":(args.HttpStatusCode>=400?"HTTP "+args.HttpStatusCode:args.WebErrorStatus.ToString())+" · Prueba la otra ruta de acceso.");
         };

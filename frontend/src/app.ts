@@ -1050,7 +1050,7 @@ export class AppComponent {
         this.availableAccounts.set(res.accounts);
         this.portalMessage.set(this.page()==='Configuración'
           ? (res.accounts.some((a:any)=>a.manage)?'Perfiles disponibles':'Crea el primer perfil para esta aplicación.')
-          : (res.accounts.some((a:any)=>a.allowed)?'Elige un perfil. Pulsa Completar acceso asignado en el navegador.':'No tienes perfiles asignados. Consulta con el titular.'));
+          : (res.accounts.some((a:any)=>a.allowed)?'Elige un perfil. El correo y la contraseña se rellenarán en cada paso del acceso.':'No tienes perfiles asignados. Consulta con el titular.'));
       }else{this.resetAccount();await this.portalAction('list')}
     }catch(e){this.portalMessage.set(this.message(e))}
   }
