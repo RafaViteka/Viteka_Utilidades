@@ -736,3 +736,4 @@ dialog.ops.profiles{background:var(--surface);color:var(--ink);text-align:left;l
 .profiles .grants input{width:17px;height:17px;accent-color:#08715c}
 .profiles .ops-head p{margin:4px 0 0;color:white}
 dialog.ops .task-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;overflow-wrap:anywhere}
+.pause-options{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.pause-options button{flex:1;background:var(--surface);color:var(--ink);border:1px solid var(--muted)}.pause-options button[aria-pressed=true]{background:#07565b;color:white;box-shadow:inset 0 -4px #b6e166}

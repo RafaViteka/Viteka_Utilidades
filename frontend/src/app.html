@@ -305,7 +305,7 @@
           @if (user()?.canManageUsers) {
             <dialog id="scheduled" aria-label="Tareas programadas" #tasks class="ops" (close)="stopTasks()">
               <button style="float:right" (click)="tasks.close()">Cerrar</button>
-              <h2>Tareas programadas</h2>
+              <h2>{{quickPause()?(schedule()?.active?'Reinicio en pausa':'Pausar el reinicio'):'Tareas programadas'}}</h2>
               @if (schedule(); as s) {
                 <p>Servidor · {{s.server}}</p>
                 @if (s.error) { <p role="alert">{{s.error}}</p> }
@@ -318,6 +318,17 @@
                     <p>{{s.forever?'Pausa indefinida':s.dates.join(' · ')+' · Reactivación a las 04:00 al terminar cada período'}}</p>
                     <button class="primary" [disabled]="taskBusy()" (click)="changeTask('resume')" title="Recupera el horario sin reiniciar ahora">Reactivar reinicio</button>
                   } @else {
+                    @if(quickPause()){
+                      <h3>¿Hasta cuándo quieres pausar el reinicio?</h3>
+                      <div class="pause-options">
+                        <button [attr.aria-pressed]="mode==='night'" (click)="mode='night'" title="Omite el próximo reinicio previsto">{{quickStart()===s.first?'Solo esta noche':'Solo el próximo'}}</button>
+                        <button [attr.aria-pressed]="mode==='until'" (click)="mode='until'" title="Incluye la última madrugada elegida">Hasta una fecha</button>
+                        <button [attr.aria-pressed]="mode==='forever'" (click)="mode='forever'" title="Requiere reactivación manual">Indefinidamente</button>
+                      </div>
+                      @if(mode==='until'){<label>Última madrugada sin reinicio <input type="date" [min]="s.first" [(ngModel)]="endDay"></label>}
+                      <p>{{mode==='forever'?'El horario quedará en pausa hasta que lo reactives desde este icono.':planned().length===1?'Se omitirá la madrugada del '+planned()[0]+'. El horario se recuperará a las 04:00 sin reiniciar el equipo.':planned().length?'Pausa desde el '+planned()[0]+' hasta el '+planned().at(-1)+', incluido. El horario se recuperará a las 04:00 sin reiniciar el equipo.':mode==='night'?'Windows no indica un próximo reinicio.':'Elige una fecha válida dentro de las próximas 90 madrugadas.'}}</p>
+                      <button (click)="tasks.close()">Cancelar</button>
+                    } @else {
                     <select aria-label="Duración" [(ngModel)]="mode" (change)="dates=[]">
                     <option value="night">Próxima madrugada</option><option value="dates">Una o varias fechas</option><option value="range">Período</option><option value="forever">Indefinidamente</option></select>
                     @if(mode==='dates'||mode==='range'){
@@ -327,11 +338,12 @@
                       @for(d of dates;track d){<button (click)="removeDay(d)">{{d}} ×</button>}}
                     }
                     <p>{{mode==='forever'?'Hasta reactivación manual':planned().length+' madrugadas · '+planned().join(', ')+' · Recuperación a las 04:00 al terminar cada período. Máximo 90 fechas en dos años. Se mantienen las exclusiones previas.'}}</p>
+                    }
                     <button class="primary" title="Revisar las fechas antes de aplicar" [disabled]="taskBusy()||mode!=='forever'&&!planned().length" (click)="changeTask(mode==='forever'?'forever':'pause')">Confirmar pausa</button>
                   }
                 }
               } @else {<p>{{taskMsg()||'Consultando el servidor…'}}</p>}
-              @if(schedule()?.inventory?.length){
+              @if(!quickPause() && schedule()?.inventory?.length){
                 <h3>Carpeta Viteka</h3>
                 @for(item of schedule().inventory;track item.path){
                   <div class="task-row"><div><strong>{{item.path}}</strong><br>{{item.state}} {{item.next}}</div>
@@ -341,7 +353,9 @@
                   </div>
                 }
               }
-              <button (click)="taskShortcut()">Crear acceso en el escritorio</button><p role="status">{{taskFeedback()}}</p><button (click)="loadTasks()" [disabled]="taskBusy()">Actualizar</button>
+              @if(!quickPause()){
+                <button (click)="taskShortcut()">Crear acceso de pausa en el escritorio</button>
+              } @else if(schedule()?.active){<button (click)="tasks.close()">Mantener pausa</button>}<p role="status">{{taskFeedback()}}</p><button (click)="loadTasks()" [disabled]="taskBusy()">Actualizar</button>
             </dialog>
           }
           @if (inSettings()) {

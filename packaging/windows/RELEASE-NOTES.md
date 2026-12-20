@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.109
+
+Acceso de escritorio al flujo de pausa y reactivación de la v5
+
 # Viteka Conecta 0.18.108
 
 Tareas de Viteka · Filtro, habilitación, auditoría y acceso desde el escritorio

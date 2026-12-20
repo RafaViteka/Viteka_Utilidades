@@ -424,7 +424,7 @@ public partial class MainWindow : Window
                 }
                 string desktopPath=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 if(string.IsNullOrEmpty(desktopPath))throw new IOException();
-                string linkPath=Path.Combine(desktopPath,"Viteka - Tareas programadas.lnk");
+                string linkPath=Path.Combine(desktopPath,"Viteka Conecta - Omitir reinicio de esta noche.lnk");
                 string executablePath=Environment.ProcessPath??throw new IOException();
                 dynamic wsh=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true)!)!;
                 dynamic shortcut=wsh.CreateShortcut(linkPath);

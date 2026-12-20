@@ -46,3 +46,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.108 · Preparación de pruebas
 2026-12-20 15:26 UTC · Tareas de Viteka · Filtro, habilitación, auditoría y acceso desde el escritorio
+
+## 0.18.109 · Preparación de pruebas
+2026-12-20 15:31 UTC · Acceso de escritorio al flujo de pausa y reactivación de la v5

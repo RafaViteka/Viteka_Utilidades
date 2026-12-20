@@ -589,7 +589,7 @@ export class AppComponent {
     this.ready.set(true);
     if(this.user()?.canManageUsers && this.bridge.native){
       void this.bridge.call<{requested:boolean}>('tasks.start').then(r=>{
-        if(r.requested && this.user()?.canManageUsers){this.go('Aplicaciones');this.openUtility('scheduled')}
+        if(r.requested && this.user()?.canManageUsers){if(this.updatePrompt())this.laterUpdate();this.go('Aplicaciones');this.quickPause.set(true);this.openUtility('scheduled')}
       }).catch(()=>{});
     }
   }
@@ -947,6 +947,11 @@ export class AppComponent {
       this.notify('No se pudo guardar el zoom.', 'warn');
     }
   }
+  quickPause=signal(false);
+  quickStart(){
+    const s=this.schedule();
+    return s?.nextDay??s?.first;
+  }
   schedule=signal<any>(null);
   taskBusy=signal(false);taskMsg=signal('');
   mode='night';day='';endDay='';dates:string[]=[];
@@ -955,13 +960,17 @@ export class AppComponent {
   removeDay(d:string){this.dates=this.dates.filter(x=>x!==d)}
   planned(){
     const first=this.schedule()?.first;
-    if(this.mode==='night')return [first];
+    if(this.mode==='night')return this.quickPause()?(this.quickStart()?[this.quickStart()]:[]):[first];
+    if(this.mode==='until'){
+      const count=(Date.parse(this.endDay)-Date.parse(first))/86400000+1;
+      return count>0&&count<=90?Array.from({length:count},(_,i)=>new Date(Date.parse(first)+i*86400000).toISOString().slice(0,10)):[];
+    }
     if(this.mode==='dates')return this.dates;
     if(this.mode!=='range'||!this.day||this.day<first||this.endDay<this.day)return [];
     const count=(Date.parse(this.endDay)-Date.parse(this.day))/86400000+1;
     return count>90?[]:Array.from({length:count},(_,i)=>new Date(Date.parse(this.day)+i*86400000).toISOString().slice(0,10));
   }
-  stopTasks(){this.taskFeedback.set('');window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
+  stopTasks(){this.quickPause.set(false);this.day=this.endDay="";this.taskFeedback.set('');window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
   async loadTasks(){
     if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('#scheduled[open]'))this.stopTasks();else void this.loadTasks()},15000);
     if(this.taskBusy())return;
@@ -980,7 +989,7 @@ export class AppComponent {
   async taskShortcut(){
     try{
       const r=await this.bridge.call<{created:boolean}>('tasks.shortcut');
-      this.taskFeedback.set(r.created?'Acceso disponible en el escritorio. Inicia sesión para gestionar las tareas.':'No se pudo crear el acceso.');
+      this.taskFeedback.set(r.created?'Acceso disponible en el escritorio. Inicia sesión para pausar o reactivar el reinicio.':'No se pudo crear el acceso.');
     }catch{this.taskFeedback.set('Comprueba los permisos del escritorio y si ya hay otro acceso con ese nombre.')}
   }
   async toggleScheduled(item:any){
@@ -998,8 +1007,8 @@ export class AppComponent {
     const s=this.schedule(),dates=action==='pause'?this.planned():[];
     if(!confirm(s.server+' · '+(action==='resume'?'Reactivar el horario':action==='forever'?'Pausar indefinidamente':'Pausar '+dates.join(', '))))return;
     this.taskBusy.set(true);
-    try{await this.bridge.call('restart',{action,revision:s.revision,dates});this.notify('Cambio verificado en el servidor.')}
-    catch(e){this.notify(this.message(e),'warn')}
+    try{await this.bridge.call('restart',{action,revision:s.revision,dates});this.taskFeedback.set(action==='resume'?'Pausa cancelada. Se ha recuperado el horario sin reiniciar el equipo.':'Pausa confirmada.')}
+    catch(e){this.taskFeedback.set(this.message(e))}
     finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
   }
   availableAccounts=signal<any[]>([]);

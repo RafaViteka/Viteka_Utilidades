@@ -113,6 +113,7 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
         bool enabled=task.Enabled;
         string revision=plan.Revision+enabled+first.ToString("yyyyMMdd")+Convert.ToHexString(
             System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes((string)task.Xml)));
+        DateTime upcoming=enabled?(DateTime)task.NextRunTime:DateTime.MinValue;
         var pending=plan.Dates.Where(x=>DateTime.ParseExact(x,"yyyy-MM-dd",null).AddHours(4)>now).ToArray();
         bool active=plan.Forever||pending.Length>0;
         bool legacy=false;
@@ -121,7 +122,9 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
         if(plan.Path!=target||legacy||(!enabled&&!active)||plan.Forever&&enabled)
             return Report("Pausa externa o pendiente de revisión. Comprueba el Programador de tareas.");
         if(input.Action=="state")return new {server=Environment.MachineName,inventory,target,revision,active,enabled,dates=pending,plan.Forever,plan.Last,
-            first=first.ToString("yyyy-MM-dd"),next=enabled?((DateTime)task.NextRunTime).ToString("dd/MM/yyyy HH:mm"):"Deshabilitado"};
+            first=first.ToString("yyyy-MM-dd"),
+            nextDay=upcoming>now&&upcoming.Hour==2&&upcoming.Minute==0?upcoming.ToString("yyyy-MM-dd"):"",
+            next=enabled?((DateTime)task.NextRunTime).ToString("dd/MM/yyyy HH:mm"):"Deshabilitado"};
         if(input.Revision!=revision||now.TimeOfDay.TotalMinutes is >=119 and <=130||task.State==2||task.State==4)throw new InvalidOperationException();
         var cancel=input.Action=="resume";
         var forever=input.Action=="forever";
