@@ -737,3 +737,17 @@ dialog.ops.profiles{background:var(--surface);color:var(--ink);text-align:left;l
 .profiles .ops-head p{margin:4px 0 0;color:white}
 dialog.ops .task-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;overflow-wrap:anywhere}
 .pause-options{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.pause-options button{flex:1;background:var(--surface);color:var(--ink);border:1px solid var(--muted)}.pause-options button[aria-pressed=true]{background:#07565b;color:white;box-shadow:inset 0 -4px #b6e166}
+#scheduled{width:min(980px,95vw)}
+#scheduled .task-scroll{overflow:auto;margin:18px 0;border-radius:14px;border:1px solid var(--line)}
+#scheduled table{width:100%;border-collapse:collapse;min-width:660px;text-align:left;color:var(--ink);font-size:14px}
+#scheduled thead{background:linear-gradient(115deg,#05332d,#07565b 60%,#087665)}
+#scheduled th,#scheduled td{padding:14px 12px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line)}
+#scheduled th{color:white;background:transparent;font-weight:600;white-space:nowrap}
+#scheduled td:first-child{width:28%;overflow-wrap:anywhere}
+#scheduled td:last-child{width:32%}
+#scheduled button:not(.primary){border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:14px;padding:8px 12px}
+#scheduled button:not(.primary):hover{border-color:var(--ink)}
+#scheduled .task-status{display:inline-block;background:#e6e9e9;color:#344a47;padding:5px 9px;border-radius:8px;white-space:nowrap}
+#scheduled .task-status.running{background:#d7f4e3;color:#074834}
+
+#scheduled td button{margin:3px 4px 3px 0}#scheduled td button:not(.primary){border-color:var(--muted)}

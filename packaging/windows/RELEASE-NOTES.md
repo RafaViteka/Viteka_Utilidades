@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.113
+
+Tareas · Tabla de acciones y ventana independiente de pausa desde el escritorio
+
 # Viteka Conecta 0.18.112
 
 Portal · Barra compacta y rellenado del perfil por pasos

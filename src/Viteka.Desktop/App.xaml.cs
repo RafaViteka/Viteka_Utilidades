@@ -20,6 +20,21 @@ public partial class App : Application
         if (SmokeTest) DispatcherUnhandledException += (_, args) => { WriteSmokeFailure(args.Exception, "dispatcher"); args.Handled = true; Shutdown(1); };
         try { WindowsShellIntegration.RegisterIdentity(); }
         catch (Exception exception) { if (SmokeTest) { WriteSmokeFailure(exception, "shell-startup"); Shutdown(1); return; } throw; }
+        if(e.Args is ["--check-pause"]){
+            base.OnStartup(e);
+            try{
+                var pause=new PauseWindow();
+                pause.ContentRendered+=(_,_)=>pause.Close();
+                pause.Show();
+            }catch{Shutdown(1);}
+            return;
+        }
+        if(e.Args is ["--viteka-tasks"]){
+            base.OnStartup(e);
+            try{MainWindow=new PauseWindow(); MainWindow.Show();}
+            catch{MessageBox.Show("No se pudo abrir la ventana de pausa. Comprueba la instalación del servidor.");Shutdown(1);}
+            return;
+        }
         StartupUri = new Uri("MainWindow.xaml", UriKind.Relative);
         base.OnStartup(e);
     }

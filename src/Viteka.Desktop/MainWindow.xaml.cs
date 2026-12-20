@@ -11,7 +11,7 @@ namespace Viteka.Desktop;
 
 public partial class MainWindow : Window
 {
-    private bool launchTasks=Environment.GetCommandLineArgs().Contains("--viteka-tasks");
+
     private async Task ShowPortal(string id, Action opened)
     {
         var user=await Access.RequireUserAsync();
@@ -508,13 +508,8 @@ public partial class MainWindow : Window
                 if(portalAction is not ("list" or "save" or "delete"))throw new AccessDeniedException();
                 Reply(id,await Access.UtilityAsync("portal",portalData));return;
             }
-            if(command is "tasks.start" or "tasks.shortcut"){
+            if(command=="tasks.shortcut"){
                 if(actor is null||!AccessPolicy.CanManageUsers(actor))throw new AccessDeniedException();
-                if(command=="tasks.start"){
-                    var requested=launchTasks;
-                    launchTasks=false;
-                    Reply(id,new{requested});return;
-                }
                 string desktopPath=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
                 if(string.IsNullOrEmpty(desktopPath))throw new IOException();
                 string linkPath=Path.Combine(desktopPath,"Viteka Conecta - Omitir reinicio de esta noche.lnk");

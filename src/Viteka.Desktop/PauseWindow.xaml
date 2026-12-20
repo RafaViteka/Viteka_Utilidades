@@ -1,0 +1,43 @@
+<Window x:Class="Viteka.Desktop.PauseWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Viteka · Pausa del reinicio" Width="560" SizeToContent="Height" WindowStartupLocation="CenterScreen" Background="#F3F5F1" Foreground="#05342F" ResizeMode="CanMinimize" FontSize="14">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Background" Value="White"/><Setter Property="Foreground" Value="#05342F"/><Setter Property="Margin" Value="4"/><Setter Property="Padding" Value="14,10"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+    <Border CornerRadius="10" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" BorderBrush="#CDDAD4" BorderThickness="1"><ContentPresenter HorizontalAlignment="Center"/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Opacity" Value=".8"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".5"/></Trigger></ControlTemplate.Triggers>
+   </ControlTemplate></Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <StackPanel Margin="24" x:Name="Body">
+  <Border CornerRadius="16" Padding="20">
+   <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#05342F" Offset="0"/><GradientStop Color="#087967" Offset="1"/></LinearGradientBrush></Border.Background>
+   <StackPanel><Image Source="Assets/logo-blanco.png" Height="22" HorizontalAlignment="Left"/>
+    <TextBlock Name="Heading" Text="Pausa del reinicio" FontWeight="SemiBold" Foreground="White" Margin="0,14,0,6" FontSize="22" TextWrapping="Wrap"/>
+    <TextBlock Name="Server" Foreground="#C5EB84" Text="Acceso de administración" TextWrapping="Wrap"/>
+   </StackPanel>
+  </Border>
+  <StackPanel Name="Login">
+   <TextBlock Text="Usuario" Margin="4,16,4,4"/><TextBox Name="UserName" Padding="8"/>
+   <TextBlock Text="Contraseña" Margin="4,12,4,4"/><PasswordBox Name="Secret" Padding="8"/>
+   <Button Name="Enter" Content="Consultar horario" Click="Authenticate" Background="#B8E36A" IsDefault="True" Margin="0,16,0,4"/>
+  </StackPanel>
+  <StackPanel Name="Choices" Visibility="Collapsed" Margin="0,16,0,0">
+   <WrapPanel>
+    <RadioButton Name="Night" IsChecked="True" Content="Solo esta noche" Margin="5,8"/>
+    <RadioButton Name="Until" Content="Hasta una fecha" Margin="10,8"/>
+    <RadioButton Name="Forever" Content="Indefinidamente" Margin="10,8"/>
+   </WrapPanel>
+   <StackPanel Name="CalendarBox" Visibility="Collapsed">
+    <TextBlock Text="Última madrugada sin reinicio, incluida" Margin="4,8"/>
+    <DatePicker Name="Last" Language="es-ES"/>
+   </StackPanel>
+  </StackPanel>
+  <TextBlock Name="Message" TextWrapping="Wrap" Margin="4,14" LineHeight="21"/>
+  <WrapPanel HorizontalAlignment="Right">
+   <Button Name="Cancel" Content="Cerrar" IsCancel="True" Click="ExitWindow"/>
+   <Button Name="Refresh" Content="Actualizar" Click="Reload" Visibility="Collapsed"/>
+   <Button Name="Apply" Content="Confirmar pausa" Background="#B8E36A" Click="Change" Visibility="Collapsed"/>
+  </WrapPanel>
+ </StackPanel>
+</Window>
