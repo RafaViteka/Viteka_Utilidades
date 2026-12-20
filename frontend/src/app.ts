@@ -992,10 +992,15 @@ export class AppComponent {
   async portalAction(action:string,id=''){
     if(action==='delete'&&!confirm('¿Eliminar esta cuenta de Conecta?'))return;
     try{
+      if(action==='open')this.portalMessage.set('Abriendo el portal…');
       const payload=action==='save'?{...this.account,action}:{action,id};
       this.account.password='';
       const res=await this.bridge.call<any>('portal',payload);
-      if(action==='open')return;
+      if(action==='open'){
+        if(!res?.opened)throw new Error('No se pudo abrir el portal.');
+        document.querySelector<HTMLDialogElement>('#accounts')?.close();
+        return;
+      }
       if(action==='list'){
         this.availableAccounts.set(res.accounts);
         this.portalMessage.set(this.page()==='Configuración'

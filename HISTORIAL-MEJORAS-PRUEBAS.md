@@ -40,3 +40,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.106 · Preparación de pruebas
 2026-12-20 15:06 UTC · Perfiles del portal en Configuración y selección de acceso en Inicio
+
+## 0.18.107 · Preparación de pruebas
+2026-12-20 15:20 UTC · Portal de soporte · Mostrar la ventana antes de inicializar WebView2 y confirmar la apertura

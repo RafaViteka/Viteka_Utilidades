@@ -11,11 +11,24 @@ namespace Viteka.Desktop;
 
 public partial class MainWindow : Window
 {
-    private async Task ShowPortal(string id)
+    private async Task ShowPortal(string id, Action opened)
     {
         var user=await Access.RequireUserAsync();
         var directory=Path.Combine(store.DirectoryPath,"Support",Guid.NewGuid().ToString("N"));
         using var web=new Microsoft.Web.WebView2.Wpf.WebView2();
+        var panel=new System.Windows.Controls.DockPanel();
+        var fill=new System.Windows.Controls.Button{Content="Completar acceso asignado",Height=42};
+        System.Windows.Controls.DockPanel.SetDock(fill,System.Windows.Controls.Dock.Top);
+        panel.Children.Add(fill);panel.Children.Add(web);
+        var win=new Window{Owner=this,Title="Viteka · Portal de soporte",Content=panel,Width=Math.Min(1100,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        var closed=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        win.Closed+=(_,_)=>closed.TrySetResult(true);
+        fill.IsEnabled=false;
+        fill.Content="Abriendo el portal de soporte…";
+        win.Show();
+        win.Activate();
+        opened();
+        try{
         var env=await CoreWebView2Environment.CreateAsync(null,directory);
         var options=env.CreateCoreWebView2ControllerOptions();
         options.IsInPrivateModeEnabled=true;
@@ -32,11 +45,6 @@ public partial class MainWindow : Window
         core.NavigationStarting+=(_,args)=>{
             if(!Uri.TryCreate(args.Uri,UriKind.Absolute,out var url)||url.Scheme!="https"||!url.IsDefaultPort||url.Host is not ("soporte.viteka.es" or "viteka-farmacias.atlassian.net" or "id.atlassian.com"))args.Cancel=true;
         };
-        var panel=new System.Windows.Controls.DockPanel();
-        var fill=new System.Windows.Controls.Button{Content="Completar acceso asignado",Height=42};
-        System.Windows.Controls.DockPanel.SetDock(fill,System.Windows.Controls.Dock.Top);
-        panel.Children.Add(fill);panel.Children.Add(web);
-        var win=new Window{Owner=this,Title="Viteka · Portal de soporte",Content=panel,Width=Math.Min(1100,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),WindowStartupLocation=WindowStartupLocation.CenterOwner};
         fill.Click+=async(_,_)=>{
             try{
                 if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
@@ -45,12 +53,19 @@ public partial class MainWindow : Window
                 if(result!="true")MessageBox.Show(win,"Abre el formulario de acceso de Atlassian y vuelve a pulsar Completar.");
             }catch{if(win.IsVisible)MessageBox.Show(win,"No se pudo validar el acceso a la cuenta.");}
         };
-        core.Navigate("https://soporte.viteka.es/");
+        core.NavigationCompleted+=(_,args)=>{
+            fill.Content=args.IsSuccess?"Completar acceso asignado":"No se pudo cargar el portal. Cierra y vuelve a entrar.";
+            fill.IsEnabled=args.IsSuccess;
+        };
         if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
-        win.ShowDialog();
+        if(win.IsVisible)core.Navigate("https://soporte.viteka.es/");
+        await closed.Task;
         await core.Profile.ClearBrowsingDataAsync();
+        }finally{
+        if(win.IsVisible)win.Close();
         web.Dispose();
         try{Directory.Delete(directory,true);}catch(IOException){}catch(UnauthorizedAccessException){}
+        }
     }
 
     private const string Origin = "https://app.viteka.local";
@@ -391,8 +406,9 @@ public partial class MainWindow : Window
                     var accountId=portalData.GetProperty("id").GetString()!;
                     var accounts=await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="list"}));
                     if(!accounts.GetProperty("accounts").EnumerateArray().Any(a=>a.GetProperty("allowed").GetBoolean()&&a.GetProperty("id").GetString()==accountId))throw new AccessDeniedException();
-                    Reply(id,new{opened=true});
-                    try{await ShowPortal(accountId);}catch{MessageBox.Show("No se pudo abrir o limpiar el navegador de soporte.");}
+                    bool shown=false;
+                    try{await ShowPortal(accountId,()=>{shown=true;Reply(id,new{opened=true});});}
+                    catch when(!shown){throw;}catch{MessageBox.Show("No se pudo abrir o limpiar el navegador de soporte.");}
                     return;
                 }
                 if(portalAction is not ("list" or "save" or "delete"))throw new AccessDeniedException();
