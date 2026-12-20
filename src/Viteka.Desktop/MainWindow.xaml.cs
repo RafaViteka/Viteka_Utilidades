@@ -20,7 +20,16 @@ public partial class MainWindow : Window
         var panel=new System.Windows.Controls.DockPanel();
         var fill=new System.Windows.Controls.Button{Content="Completar acceso asignado",Height=42};
         System.Windows.Controls.DockPanel.SetDock(fill,System.Windows.Controls.Dock.Top);
-        panel.Children.Add(fill);panel.Children.Add(web);
+        const string direct="https://viteka-farmacias.atlassian.net/servicedesk/customer/portals";
+        const string alias="https://soporte.viteka.es/";
+        var bar=new System.Windows.Controls.WrapPanel{Background=new LinearGradientBrush(Color.FromRgb(5,49,44),Color.FromRgb(7,119,99),0)};
+        System.Windows.Controls.DockPanel.SetDock(bar,System.Windows.Controls.Dock.Top);
+        var status=new System.Windows.Controls.TextBlock{Text="Iniciando navegador…",Margin=new Thickness(12,6,12,6),Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap};
+        var info=new System.Windows.Controls.Border{Background=new SolidColorBrush(Color.FromRgb(5,49,44)),Child=status};
+        System.Windows.Controls.DockPanel.SetDock(info,System.Windows.Controls.Dock.Top);
+        panel.Children.Add(bar);panel.Children.Add(info);panel.Children.Add(web);
+        fill.Margin=new Thickness(5);
+        bar.Children.Add(fill);
         var win=new Window{Owner=this,Title="Viteka · Portal de soporte",Content=panel,Width=Math.Min(1100,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var closed=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         win.Closed+=(_,_)=>closed.TrySetResult(true);
@@ -43,8 +52,27 @@ public partial class MainWindow : Window
         core.Settings.AreDefaultContextMenusEnabled=false;
         core.NewWindowRequested+=(_,args)=>args.Handled=true;
         core.PermissionRequested+=(_,args)=>args.State=CoreWebView2PermissionState.Deny;
+        void Tool(string text,Action click){
+            var button=new System.Windows.Controls.Button{Content=text,Padding=new Thickness(12,4,12,4),Margin=new Thickness(4),Height=42,Background=Brushes.White,Foreground=Brushes.DarkSlateGray};
+            button.Click+=(_,_)=>click();
+            bar.Children.Add(button);
+        }
+        Tool("← Atrás",()=>{if(core.CanGoBack)core.GoBack();});
+        Tool("Adelante →",()=>{if(core.CanGoForward)core.GoForward();});
+        Tool("Recargar",()=>core.Reload());
+        Tool("Acceso directo",()=>core.Navigate(direct));
+        Tool("Vía Viteka",()=>core.Navigate(alias));
+        core.DownloadStarting+=(_,args)=>{args.Cancel=true;status.Text="Descarga bloqueada en el portal integrado.";};
+        var timer=new Stopwatch();
+        string host="";
         core.NavigationStarting+=(_,args)=>{
-            if(!Uri.TryCreate(args.Uri,UriKind.Absolute,out var url)||url.Scheme!="https"||!url.IsDefaultPort||url.Host is not ("soporte.viteka.es" or "viteka-farmacias.atlassian.net" or "id.atlassian.com"))args.Cancel=true;
+            fill.IsEnabled=false;
+            if(!Uri.TryCreate(args.Uri,UriKind.Absolute,out var url)||url.Scheme!="https"||!url.IsDefaultPort||url.Host is not ("soporte.viteka.es" or "viteka-farmacias.atlassian.net" or "id.atlassian.com")){
+                args.Cancel=true;status.Text="Redirección bloqueada por la política del portal.";return;
+            }
+            if(!args.IsRedirected)timer.Restart();
+            host=url.Host;
+            status.Text="Conectando con "+host+"…";
         };
         fill.Click+=async(_,_)=>{
             try{
@@ -55,11 +83,14 @@ public partial class MainWindow : Window
             }catch{if(win.IsVisible)MessageBox.Show(win,"No se pudo validar el acceso a la cuenta.");}
         };
         core.NavigationCompleted+=(_,args)=>{
-            fill.Content=args.IsSuccess?"Completar acceso asignado":"No se pudo cargar el portal. Cierra y vuelve a entrar.";
-            fill.IsEnabled=args.IsSuccess;
+            if(args.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;
+            bool ok=args.IsSuccess&&args.HttpStatusCode<400;
+            fill.Content="Completar acceso asignado";
+            fill.IsEnabled=ok;
+            status.Text=host+" · "+timer.ElapsedMilliseconds+" ms · "+(ok?"Página cargada":(args.HttpStatusCode>=400?"HTTP "+args.HttpStatusCode:args.WebErrorStatus.ToString())+" · Prueba la otra ruta de acceso.");
         };
         if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
-        if(win.IsVisible)core.Navigate("https://soporte.viteka.es/");
+        if(win.IsVisible)core.Navigate(direct);
         await closed.Task;
         await core.Profile.ClearBrowsingDataAsync();
         }finally{

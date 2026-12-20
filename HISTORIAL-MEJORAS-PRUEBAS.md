@@ -49,3 +49,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.109 · Preparación de pruebas
 2026-12-20 15:31 UTC · Acceso de escritorio al flujo de pausa y reactivación de la v5
+
+## 0.18.110 · Preparación de pruebas
+2026-12-20 16:06 UTC · Acceso directo a Atlassian, ruta alternativa y diagnóstico de navegación

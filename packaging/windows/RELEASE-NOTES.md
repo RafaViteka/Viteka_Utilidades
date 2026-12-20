@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.110
+
+Acceso directo a Atlassian, ruta alternativa y diagnóstico de navegación
+
 # Viteka Conecta 0.18.109
 
 Acceso de escritorio al flujo de pausa y reactivación de la v5
