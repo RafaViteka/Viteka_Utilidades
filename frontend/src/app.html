@@ -197,6 +197,29 @@
                 <div class="portal-icon"><v-icon name="user" /></div>
                 <span>ASISTENCIA</span>
               </div>
+              <dialog id="accounts" class="ops" #accounts (close)="resetAccount()">
+                <button style="float:right" (click)="accounts.close()">Cerrar</button>
+                <h2>Portal de soporte</h2>
+                <p>{{portalMessage()}}</p>
+                @for(a of availableAccounts();track a.id){
+                  <div><strong>{{a.label}}</strong>
+                  @if(a.allowed){<button class="primary" (click)="portalAction('open',a.id)">Entrar</button>}
+                  @if(a.manage){<button (click)="editAccount(a)">Editar permisos</button><button (click)="portalAction('delete',a.id)">Eliminar</button>}
+                  </div>
+                }
+                @if(user()?.canManageUsers){
+                  <h3>{{account.id?'Editar cuenta':'Añadir cuenta'}}</h3>
+                  <label>Nombre visible<input [(ngModel)]="account.label" maxlength="80"></label>
+                  <label>Correo<input type="email" autocomplete="off" [(ngModel)]="account.email"></label>
+                  <label>Contraseña<input type="password" autocomplete="new-password" [(ngModel)]="account.password"></label>
+                  @if(account.id){<p>Deja correo y contraseña vacíos para mantener el acceso actual.</p>}
+                  <h4>Asignar a roles completos</h4>
+                  @for(r of portalRoles;track r.id){<label><input type="checkbox" [checked]="account.roles.includes(r.id)" (change)="toggleGrant(account.roles,r.id)">{{r.name}}</label>}
+                  <h4>Asignar individualmente</h4>
+                  @for(u of users();track u.id){<label><input type="checkbox" [checked]="account.users.includes(u.id)" (change)="toggleGrant(account.users,u.id)">{{u.name}}</label>}
+                  <div><button class="primary" (click)="portalAction('save',account.id)">Guardar cuenta</button><button (click)="resetAccount()">Limpiar</button></div>
+                }
+              </dialog>
               <h2>Portal de soporte</h2>
               <p>Crea una solicitud, consulta nuestras respuestas y sigue su evolución.</p>
               <div class="priority-actions">

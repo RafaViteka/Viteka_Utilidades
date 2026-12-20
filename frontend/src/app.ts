@@ -963,7 +963,35 @@ export class AppComponent {
     catch(e){this.notify(this.message(e),'warn')}
     finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
   }
+  availableAccounts=signal<any[]>([]);
+  portalMessage=signal('');
+  portalRoles=[{id:'User',name:'Usuarios'},{id:'Administrator',name:'Administradores'},{id:'SuperAdministrator',name:'Superadministradores'}];
+  account={id:'',label:'',email:'',password:'',roles:[] as string[],users:[] as string[]};
+  resetAccount(){this.account={id:'',label:'',email:'',password:'',roles:[],users:[]}}
+  editAccount(a:any){this.resetAccount();this.account={...this.account,id:a.id,label:a.label,users:[...a.users],roles:[...a.roles]}}
+  toggleGrant(list:string[],id:string){if(list.includes(id))list.splice(list.indexOf(id),1);else list.push(id)}
+  async portalAction(action:string,id=''){
+    if(action==='delete'&&!confirm('¿Eliminar esta cuenta de Conecta?'))return;
+    try{
+      const payload=action==='save'?{...this.account,action}:{action,id};
+      this.account.password='';
+      const res=await this.bridge.call<any>('portal',payload);
+      if(action==='open')return;
+      if(action==='list'){
+        this.availableAccounts.set(res.accounts);
+        this.portalMessage.set(res.accounts.length?'Elige una cuenta. En el navegador pulsa Completar acceso asignado en cada paso.':'No hay cuentas asignadas.');
+      }else{this.resetAccount();await this.portalAction('list')}
+    }catch(e){this.portalMessage.set(this.message(e))}
+  }
   async open(id: string) {
+    if(id==='support'){
+      this.dialog.set(null);
+      if(this.page()!=='Inicio')this.go('Inicio');
+      this.availableAccounts.set([]);this.resetAccount();this.portalMessage.set('Consultando cuentas…');
+      setTimeout(()=>document.querySelector<HTMLDialogElement>('#accounts')?.showModal());
+      if(this.user()?.canManageUsers)void this.loadUsers();
+      await this.portalAction('list');return;
+    }
     try {
       const r = await this.bridge.call<{ opened: boolean }>('resource.open', { id });
       if (id === 'anydesk' && !r.opened) {

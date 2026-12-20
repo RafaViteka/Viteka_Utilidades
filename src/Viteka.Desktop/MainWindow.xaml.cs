@@ -11,6 +11,48 @@ namespace Viteka.Desktop;
 
 public partial class MainWindow : Window
 {
+    private async Task ShowPortal(string id)
+    {
+        var user=await Access.RequireUserAsync();
+        var directory=Path.Combine(store.DirectoryPath,"Support",Guid.NewGuid().ToString("N"));
+        using var web=new Microsoft.Web.WebView2.Wpf.WebView2();
+        var env=await CoreWebView2Environment.CreateAsync(null,directory);
+        var options=env.CreateCoreWebView2ControllerOptions();
+        options.IsInPrivateModeEnabled=true;
+        await web.EnsureCoreWebView2Async(env,options);
+        var core=web.CoreWebView2;
+        core.Settings.IsWebMessageEnabled=false;
+        core.Settings.AreHostObjectsAllowed=false;
+        core.Settings.IsPasswordAutosaveEnabled=false;
+        core.Settings.IsGeneralAutofillEnabled=false;
+        core.Settings.AreDevToolsEnabled=false;
+        core.Settings.AreDefaultContextMenusEnabled=false;
+        core.NewWindowRequested+=(_,args)=>args.Handled=true;
+        core.PermissionRequested+=(_,args)=>args.State=CoreWebView2PermissionState.Deny;
+        core.NavigationStarting+=(_,args)=>{
+            if(!Uri.TryCreate(args.Uri,UriKind.Absolute,out var url)||url.Scheme!="https"||!url.IsDefaultPort||url.Host is not ("soporte.viteka.es" or "viteka-farmacias.atlassian.net" or "id.atlassian.com"))args.Cancel=true;
+        };
+        var panel=new System.Windows.Controls.DockPanel();
+        var fill=new System.Windows.Controls.Button{Content="Completar acceso asignado",Height=42};
+        System.Windows.Controls.DockPanel.SetDock(fill,System.Windows.Controls.Dock.Top);
+        panel.Children.Add(fill);panel.Children.Add(web);
+        var win=new Window{Owner=this,Title="Viteka · Portal de soporte",Content=panel,Width=Math.Min(1100,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        fill.Click+=async(_,_)=>{
+            try{
+                if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
+                var data=await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="use",id}));
+                var result=await core.ExecuteScriptAsync("(()=>{if(!['https://id.atlassian.com','https://viteka-farmacias.atlassian.net'].includes(location.origin)||!/^\\/(login|servicedesk\\/customer\\/user\\/login)(\\/|$)/.test(location.pathname))return false;const a="+data.GetRawText()+";const set=(el,v)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}))};const e=document.querySelector('input[type=email],input[name=username]'),p=document.querySelector('input[type=password]');if(e)set(e,a.email);if(p)set(p,a.password);return !!(e||p)})()");
+                if(result!="true")MessageBox.Show(win,"Abre el formulario de acceso de Atlassian y vuelve a pulsar Completar.");
+            }catch{if(win.IsVisible)MessageBox.Show(win,"No se pudo validar el acceso a la cuenta.");}
+        };
+        core.Navigate("https://soporte.viteka.es/");
+        if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
+        win.ShowDialog();
+        await core.Profile.ClearBrowsingDataAsync();
+        web.Dispose();
+        try{Directory.Delete(directory,true);}catch(IOException){}catch(UnauthorizedAccessException){}
+    }
+
     private const string Origin = "https://app.viteka.local";
     private readonly LocalStateStore store = App.SmokeTest ? new LocalStateStore(Path.Combine(Path.GetTempPath(), "VitekaUiSmoke-" + Guid.NewGuid().ToString("N"))) : LocalStateStore.ForCurrentUser();
     private readonly WindowsShellIntegration shell;
@@ -157,6 +199,16 @@ public partial class MainWindow : Window
             stage = "login";
             await LoginSmoke("Viteka", "jupiter", "SmokeSuperPassword1");
             var superId = (await Access.RequireUserAsync()).Id;
+            stage="portal-permissions";
+            var testLabel="Demo-"+Guid.NewGuid().ToString("N");
+            await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="save",id="",label=testLabel,roles=new[]{"SuperAdministrator"},users=Array.Empty<string>(),email="demo@example.invalid",password="demo-only"}));
+            var portalList=await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="list"}));
+            var demo=portalList.GetProperty("accounts").EnumerateArray().Single(a=>a.GetProperty("label").GetString()==testLabel);
+            if(!demo.GetProperty("allowed").GetBoolean()||demo.TryGetProperty("cipher",out _)||demo.TryGetProperty("password",out _))throw new InvalidOperationException();
+            var demoId=demo.GetProperty("id").GetString();
+            var detail=await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="use",id=demoId}));
+            if(detail.GetProperty("email").GetString()!="demo@example.invalid")throw new InvalidOperationException();
+            await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="delete",id=demoId}));
             await WaitForScript($"document.querySelector('footer')?.dataset.version === ({JsonSerializer.Serialize(typeof(MainWindow).Assembly.GetName().Version?.ToString(3))}) === true");
             await WaitForScript("Math.round(document.querySelector('aside').getBoundingClientRect().width) === 220");
             stage = "window-controls";
@@ -246,6 +298,8 @@ public partial class MainWindow : Window
                 try { await Access.UtilityAsync(action); throw new InvalidOperationException("Service accepted a forbidden utility action."); } catch (AccessDeniedException) { }
             }
             await DeniedSmoke("restart",new{action="state",revision="",dates=Array.Empty<string>()});
+            await DeniedSmoke("portal",new{action="save",id="",label="Test",roles=new[]{"User"},users=Array.Empty<string>(),email="test@example.invalid",password="demo"});
+            await DeniedSmoke("portal",new{action="use",id="no-access"});
             await DeniedSmoke("audit.query",new{});
             await DeniedSmoke("catalog.data.state",new{});
             await DeniedSmoke("users.create", new { name = "forbidden", role = "SuperAdministrator", password = "SmokeForbiddenPassword1", utilityIds = Array.Empty<string>() });
@@ -330,6 +384,20 @@ public partial class MainWindow : Window
                 if (command.StartsWith("pharmacy.", StringComparison.Ordinal) && !AccessPolicy.CanManageUsers(actor) || command == "tenencia.schema" && !AccessPolicy.CanConfigure(actor) || command.StartsWith("tenencia.catalog.", StringComparison.Ordinal) && !AccessPolicy.CanConfigureTenencia(actor) || command is "tenencia.state" or "tenencia.query" && !AccessPolicy.CanUse(actor, Viteka.Contracts.UtilityCatalog.TenenciaId,Viteka.Contracts.UtilityCatalog.Items)) throw new AccessDeniedException();
                 Reply(id, await Access.UtilityAsync(command, root.TryGetProperty("payload", out var payload) ? payload : null)); return;
             }
+            if(command=="portal"){
+                var portalData=root.GetProperty("payload");
+                var portalAction=portalData.GetProperty("action").GetString();
+                if(portalAction=="open"){
+                    var accountId=portalData.GetProperty("id").GetString()!;
+                    var accounts=await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="list"}));
+                    if(!accounts.GetProperty("accounts").EnumerateArray().Any(a=>a.GetProperty("allowed").GetBoolean()&&a.GetProperty("id").GetString()==accountId))throw new AccessDeniedException();
+                    Reply(id,new{opened=true});
+                    try{await ShowPortal(accountId);}catch{MessageBox.Show("No se pudo abrir o limpiar el navegador de soporte.");}
+                    return;
+                }
+                if(portalAction is not ("list" or "save" or "delete"))throw new AccessDeniedException();
+                Reply(id,await Access.UtilityAsync("portal",portalData));return;
+            }
             if(command=="restart"){
                 var data=root.GetProperty("payload");
                 Reply(id,await Access.UtilityAsync("restart",JsonSerializer.SerializeToElement(new{
@@ -383,6 +451,7 @@ public partial class MainWindow : Window
                     break;
                 case "resource.open":
                     var resourceId = root.GetProperty("payload").GetProperty("id").GetString() ?? "";
+                    if(resourceId=="support")throw new AccessDeniedException();
                     if (resourceId == "anydesk")
                     {
                         var executable = PortalResources.FindAnyDesk();

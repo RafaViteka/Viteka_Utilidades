@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.104
+
+Portal de soporte · Navegador integrado y cuentas por usuario o rol
+
 # Viteka Conecta 0.18.103
 
 Tareas programadas · Pausas del reinicio con auditoría y permisos
