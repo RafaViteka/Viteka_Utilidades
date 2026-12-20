@@ -39,12 +39,40 @@ internal static class UpdateCompanion
         }
         return manifest;
     }
+    private static void PresentResult(Window window,Button close)
+    {
+        close.Visibility=Visibility.Visible;
+        if(window.WindowState==WindowState.Minimized)window.WindowState=WindowState.Normal;
+        // The installer can relaunch Conecta after this process receives the exit code.
+        // Keep only the final notice above it until the user dismisses it.
+        window.Topmost=true;
+        window.Activate();
+        close.Focus();
+    }
+
+    internal static void CheckNotice()
+    {
+        var close=new Button{Visibility=Visibility.Collapsed,Content="Cerrar"};
+        var notice=new Window{Content=close,Width=320,Height=140};
+        var client=new Window{Width=400,Height=260};
+        Application.Current.MainWindow=notice;
+        notice.Show();
+        notice.WindowState=WindowState.Minimized;
+        client.Show();
+        PresentResult(notice,close);
+        client.Activate();
+        notice.Dispatcher.InvokeAsync(()=>{
+            bool valid=notice.IsVisible && notice.Topmost && notice.WindowState==WindowState.Normal && close.IsVisible;
+            Application.Current.Shutdown(valid?0:1);
+        },System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
     internal static void Run(string manifest)
     {
         var text=new TextBlock{Text="Preparando instalación…",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,14,0,14)};
         var progress=new ProgressBar{IsIndeterminate=true,Height=8};var close=new Button{Content="Cerrar",Visibility=Visibility.Collapsed,Margin=new Thickness(0,18,0,0)};
         var panel=new StackPanel{Margin=new Thickness(28)};panel.Children.Add(new TextBlock{Text="Actualizar Viteka Conecta",FontSize=21,FontWeight=FontWeights.Bold});panel.Children.Add(text);panel.Children.Add(progress);panel.Children.Add(close);
-        var window=new Window{Title="Actualización de Viteka",Width=520,Height=250,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterScreen,Background=new SolidColorBrush(Color.FromRgb(250,246,236)),Content=panel};
+        var window=new Window{Title="Actualización de Viteka",Width=520,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,WindowStartupLocation=WindowStartupLocation.CenterScreen,Background=new SolidColorBrush(Color.FromRgb(250,246,236)),Content=panel};
         bool active=true;window.Closing+=(_,e)=>{if(active)e.Cancel=true;};close.Click+=(_,_)=>window.Close();
         window.Loaded+=async(_,_)=>{
             UpdateHandoff? handoff=null;using var installGate=new Semaphore(1,1,"Global\\"+Viteka.Core.ProductProfile.ShellAppId+"Install");var locked=false;
@@ -66,7 +94,7 @@ internal static class UpdateCompanion
                     if(installer.ExitCode!=0)throw new IOException("La instalación no terminó correctamente (código "+installer.ExitCode+"). Reabre Viteka y consulta el historial y el registro de instalación.");
                     await File.WriteAllTextAsync(Path.Combine(AppContext.BaseDirectory,"result.json"),JsonSerializer.Serialize(new{success=true,exitCode=installer.ExitCode}));
                 }
-                text.Text="Instalación finalizada. Viteka se está abriendo en Inicio.";progress.IsIndeterminate=false;progress.Value=100;
+                text.Text="Viteka Conecta se ha actualizado a la versión "+handoff.Version+". Pulsa Cerrar para continuar.";progress.IsIndeterminate=false;progress.Value=100;
             }
             catch(Exception e) when(e is IOException or InvalidDataException or InvalidOperationException or System.ComponentModel.Win32Exception or UnauthorizedAccessException or JsonException or CryptographicException){
                 text.Text=e is System.ComponentModel.Win32Exception?"Se canceló el permiso de Windows o no se pudo iniciar el instalador. La instalación no se ha confirmado.":e.Message;
@@ -75,7 +103,7 @@ internal static class UpdateCompanion
                 try{await File.WriteAllTextAsync(Path.Combine(AppContext.BaseDirectory,"error"),"No se confirmó la instalación.");}catch(Exception markerError)when(markerError is IOException or UnauthorizedAccessException){}
                 progress.Visibility=Visibility.Collapsed;
             }
-            finally{if(locked)installGate.Release();active=false;close.Visibility=Visibility.Visible;}
+            finally{if(locked)installGate.Release();active=false;PresentResult(window,close);}
         };
         Application.Current.MainWindow=window;window.Show();
     }

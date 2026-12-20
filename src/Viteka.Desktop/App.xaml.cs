@@ -9,6 +9,7 @@ public partial class App : Application
     {
         // StartupUri's setter rejects null. Leave its default unset for the
         // monitor and assign the normal window only on the regular app path.
+        if(e.Args is ["--check-update-notice"]){base.OnStartup(e);UpdateCompanion.CheckNotice();return;}
         if(e.Args is ["--watch-update",var manifest]) { UpdateCompanion.Run(manifest); return; }
         SmokeTest = e.Args.Contains("--smoke-ui");
         if (e.Args.Contains("--check-webview-runtime"))

@@ -61,3 +61,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.113 · Preparación de pruebas
 2026-12-20 20:21 UTC · Tareas · Tabla de acciones y ventana independiente de pausa desde el escritorio
+
+## 0.18.114 · Preparación de pruebas
+2026-12-20 20:38 UTC · Aviso final de actualización en primer plano hasta pulsar Cerrar

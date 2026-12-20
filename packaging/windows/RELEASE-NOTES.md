@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.114
+
+Aviso final de actualización en primer plano hasta pulsar Cerrar
+
 # Viteka Conecta 0.18.113
 
 Tareas · Tabla de acciones y ventana independiente de pausa desde el escritorio
