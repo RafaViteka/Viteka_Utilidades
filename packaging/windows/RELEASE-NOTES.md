@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.111
+
+Comparación de WebView2 y CefSharp sin credenciales en el PC de pruebas
+
 # Viteka Conecta 0.18.110
 
 Acceso directo a Atlassian, ruta alternativa y diagnóstico de navegación

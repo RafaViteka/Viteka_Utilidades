@@ -1016,6 +1016,13 @@ export class AppComponent {
   portalRoles=[{id:'User',name:'Usuarios'},{id:'Administrator',name:'Administradores'},{id:'SuperAdministrator',name:'Superadministradores'}];
   account={id:'',label:'',email:'',password:'',roles:[] as string[],users:[] as string[]};
   editingProfile=signal(false);
+  async comparePortal(){
+    try{
+      const response=await this.bridge.call<{opened:boolean}>('portal.compare');
+      if(!response.opened)throw new Error();
+      this.portalMessage.set('Comparación abierta en una ventana independiente.');
+    }catch{this.portalMessage.set('No se pudo abrir la comparación. Comprueba el instalador de pruebas.')}
+  }
   beginProfiles(){
     this.resetAccount();this.availableAccounts.set([]);this.users.set([]);
     this.portalMessage.set('Consultando perfiles…');void this.loadUsers();void this.portalAction('list');

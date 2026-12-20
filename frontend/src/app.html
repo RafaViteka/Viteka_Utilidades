@@ -671,9 +671,13 @@
                 </button>
                 <dialog class="ops profiles" id="profiles" aria-label="Credenciales" #profiles (close)="resetAccount()">
                   <button class="dismiss" (click)="profiles.close()">Cerrar</button>
-                  <h2>Credenciales</h2>
+                  <h2>Navegador y credenciales</h2>
                   <p>Aplicaciones del navegador integrado</p>
-                  <div class="ops-head"><strong>Portal de soporte</strong><p>soporte.viteka.es · Atlassian</p></div>
+                  <div class="ops-head"><strong>Portal de soporte</strong><p>Atlassian · Acceso directo o vía soporte.viteka.es</p></div>
+                  @if(reviewMode() && user()?.canConfigure && !editingProfile()){
+                    <button (click)="comparePortal()">Comparar WebView2 y CefSharp</button>
+                    <p>Prueba de carga sin credenciales. Selecciona la misma ruta para ambos navegadores.</p>
+                  }
                   <p role="status">{{portalMessage()}}</p>
                   @if(!editingProfile()){
                     @for(a of availableAccounts();track a.id){

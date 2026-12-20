@@ -431,6 +431,13 @@ public partial class MainWindow : Window
                 if (command.StartsWith("pharmacy.", StringComparison.Ordinal) && !AccessPolicy.CanManageUsers(actor) || command == "tenencia.schema" && !AccessPolicy.CanConfigure(actor) || command.StartsWith("tenencia.catalog.", StringComparison.Ordinal) && !AccessPolicy.CanConfigureTenencia(actor) || command is "tenencia.state" or "tenencia.query" && !AccessPolicy.CanUse(actor, Viteka.Contracts.UtilityCatalog.TenenciaId,Viteka.Contracts.UtilityCatalog.Items)) throw new AccessDeniedException();
                 Reply(id, await Access.UtilityAsync(command, root.TryGetProperty("payload", out var payload) ? payload : null)); return;
             }
+            if(command=="portal.compare"){
+                if(!ProductProfile.IsReview||actor is null||!AccessPolicy.CanConfigure(actor))throw new AccessDeniedException();
+                string lab=Path.Combine(AppContext.BaseDirectory,"PortalLab","PortalLab.exe");
+                if(!File.Exists(lab))throw new FileNotFoundException();
+                using var comparison=Process.Start(new ProcessStartInfo(lab){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(lab)!});
+                Reply(id,new{opened=comparison!=null});return;
+            }
             if(command=="portal"){
                 var portalData=root.GetProperty("payload");
                 var portalAction=portalData.GetProperty("action").GetString();

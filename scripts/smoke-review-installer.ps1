@@ -55,6 +55,7 @@ try{
  Run -Exe $server -Arguments @('--access-health',('"'+(Join-Path $install 'Cliente/access-server.json')+'"'))
  $idHash=(Get-FileHash (Join-Path $review 'Private/review-device.dat') -Algorithm SHA256).Hash
  $env:VITEKA_ACCESS_BOOTSTRAP=Join-Path $install 'Cliente/access-server.json'
+ Run -Exe (Join-Path $install 'Cliente/PortalLab/PortalLab.exe') -Arguments @('--check') -Seconds 65
  $env:VITEKA_UI_SMOKE_REPORT=Join-Path $directory 'review-native.json'
  $env:VITEKA_UI_SMOKE_SCREENSHOT=Join-Path $directory 'review-native.png'
  Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--smoke-ui') -Seconds 100

@@ -15,6 +15,7 @@ try{
   foreach($entry in @(@('Viteka.Desktop','Cliente'),@('Viteka.Server','Servidor'))){
    Invoke-ReviewDotnet -Arguments @('publish',('src/'+$entry[0]),'-c','Release','-r','win-x64','--self-contained','true','-p:VitekaReview=true','-p:RestoreLockedMode=true','-o',('artifacts/review/windows-x64/'+$entry[1]))
   }
+  Invoke-ReviewDotnet -Arguments @('publish','experiments/Portal/PortalLab.csproj','-c','Release','-r','win-x64','--self-contained','true','-o','artifacts/review/windows-x64/Cliente/PortalLab')
  }
  $compiler=Get-Command ISCC.exe -ErrorAction SilentlyContinue
  $iscc=if($compiler){$compiler.Source}else{Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'}
