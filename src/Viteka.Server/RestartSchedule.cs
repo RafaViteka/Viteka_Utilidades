@@ -24,14 +24,49 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
     {
         dynamic service=Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service",true)!)!;
         service.Connect();
+        var raw=db.Transaction((c,tx)=>PharmacyDatabase.Get(c,tx,Key));
+        var stored=raw==null?null:JsonSerializer.Deserialize<Plan>(raw,PharmacyDatabase.Json);
         var tasks=new List<object>();
-        foreach(string path in new[]{@"\",@"\Viteka"}) {
-            try {
-                foreach(dynamic item in service.GetFolder(path).GetTasks(1))
-                    if(Regex.IsMatch((string)item.Name,@"^(Reinicio diario|Reinicio 9 de 10|Viteka_Reinicio_9_de_10(_desde_\d{4}-\d{2}-\d{2})?)$",RegexOptions.IgnoreCase)) tasks.Add(item);
-            } catch(System.IO.DirectoryNotFoundException) {}
+        var inventory=new List<object>();
+        var blocked=false;
+        var legacyPause=false;
+        var privileged=AccessPolicy.CanConfigure(actor);
+        void Scan(dynamic current)
+        {
+            foreach(dynamic item in current.GetTasks(1))
+            {
+                string path=item.Path;
+                string name=item.Name;
+                bool on=item.Enabled;
+                bool known=Regex.IsMatch(name,@"\A(Reinicio diario|Reinicio 9 de 10|Viteka_Reinicio_9_de_10(_desde_\d{4}-\d{2}-\d{2})?)\z",RegexOptions.IgnoreCase);
+                bool helper=name.Equals("Viteka - Reactivar reinicio",StringComparison.OrdinalIgnoreCase);
+                if(helper && (on && (DateTime)item.NextRunTime>DateTime.Now || !on && item.Definition.RegistrationInfo.Source=="Viteka.PausaReinicio.3"))legacyPause=true;
+                if(privileged||known){
+                    DateTime next=on?(DateTime)item.NextRunTime:DateTime.MinValue;
+                    inventory.Add(new{path,state=on?"Habilitada":"Deshabilitada",next=next>DateTime.Now?next.ToString("dd/MM/yyyy HH:mm"):""});
+                }
+                if(!known && !Regex.IsMatch(name,@"reinici|reboot|restart",RegexOptions.IgnoreCase))continue;
+                if(helper||name.StartsWith("Conecta-",StringComparison.OrdinalIgnoreCase))continue;
+                if(!on && stored?.Path!=path)continue;
+                dynamic actions=item.Definition.Actions;
+                bool restart=actions.Count==1 && actions.Item(1).Type==0 &&
+                    string.Equals((string)actions.Item(1).Path,Path.Combine(Environment.SystemDirectory,"shutdown.exe"),StringComparison.OrdinalIgnoreCase)
+                    && Regex.IsMatch((string)actions.Item(1).Arguments,"^/r +/f +/t +0 +/c +\"Reinicio\" *$",RegexOptions.IgnoreCase);
+                if(!restart){if(known&&on)blocked=true;continue;}
+                if(!Regex.IsMatch(path,@"\A\\[\p{L}\p{N} _().\\-]+\z")){blocked=true;continue;}
+                tasks.Add(item);
+                if(!known&&!privileged)inventory.Add(new{path,state=on?"Habilitada":"Deshabilitada",next=""});
+            }
+            foreach(dynamic child in current.GetFolders(0))
+                if(!string.Equals((string)child.Path,@"\Microsoft",StringComparison.OrdinalIgnoreCase)) Scan((object)child);
         }
-        if(tasks.Count!=1)return new {error="Se requiere una única tarea de reinicio compatible.",server=Environment.MachineName};
+        try{Scan((object)service.GetFolder(@"\"));}
+        catch(System.UnauthorizedAccessException){blocked=true;}
+        object Report(string error)=>new{error,server=Environment.MachineName,inventory};
+        if(blocked)return Report("Hay una carpeta sin acceso o una tarea con configuración incompatible. Revisa las tareas detectadas.");
+        if(legacyPause)return Report("Existe una pausa de la herramienta anterior. Se conserva sin cambios.");
+        if(tasks.Count==0)return Report("No se encontró un reinicio activo compatible. Comprueba el nombre, la acción y si está habilitado.");
+        if(tasks.Count>1)return Report("Hay varios reinicios activos o con pausa registrada. Revisa las coincidencias antes de realizar cambios.");
         dynamic task=tasks.Single();
         string target=task.Path;
         dynamic folder=service.GetFolder(target[..Math.Max(1,target.LastIndexOf('\\'))]);
@@ -39,12 +74,11 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
         string system=Environment.SystemDirectory;
         if(def.Actions.Count!=1||def.Settings.StartWhenAvailable||def.Triggers.Count<1||
            !string.Equals((string)def.Actions.Item(1).Path,Path.Combine(system,"shutdown.exe"),StringComparison.OrdinalIgnoreCase)||
-           !Regex.IsMatch((string)def.Actions.Item(1).Arguments,"^/r +/f +/t +0 +/c +\"Reinicio\" *$",RegexOptions.IgnoreCase))throw new InvalidDataException();
+           !Regex.IsMatch((string)def.Actions.Item(1).Arguments,"^/r +/f +/t +0 +/c +\"Reinicio\" *$",RegexOptions.IgnoreCase))return Report("El reinicio detectado requiere revisar sus acciones o el calendario de las 02:00.");
         foreach(dynamic t in def.Triggers)
             if(t.Type!=2||!t.Enabled||!string.IsNullOrEmpty((string?)t.EndBoundary)||!string.IsNullOrEmpty((string?)t.Repetition.Interval)||
-               !Regex.IsMatch((string)t.StartBoundary,@"T02:00:00(\.0+)?$")||!(t.DaysInterval==1||t.DaysInterval==10))throw new InvalidDataException();
-        var raw=db.Transaction((c,tx)=>PharmacyDatabase.Get(c,tx,Key));
-        var plan=raw==null?new Plan(target,"0",[],[],"",false):JsonSerializer.Deserialize<Plan>(raw,PharmacyDatabase.Json)!;
+               !Regex.IsMatch((string)t.StartBoundary,@"T02:00:00(\.0+)?$")||!(t.DaysInterval==1||t.DaysInterval==10))return Report("El reinicio detectado requiere revisar sus acciones o el calendario de las 02:00.");
+        var plan=stored??new Plan(target,"0",[],[],"",false);
         var now=DateTime.Now;
         var first=now.Date.AddDays(now.Hour>=2?1:0);
         bool enabled=task.Enabled;
@@ -56,8 +90,8 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
         foreach(dynamic item in folder.GetTasks(1))if(item.Name=="Viteka - Reactivar reinicio"&&item.Enabled&&(DateTime)item.NextRunTime>now)legacy=true;
         if(input.Action!="state" && (string)folder.GetTask(task.Name).Xml!=(string)task.Xml)throw new InvalidOperationException();
         if(plan.Path!=target||legacy||(!enabled&&!active)||plan.Forever&&enabled)
-            return new {server=Environment.MachineName,error="Pausa externa, antigua o pendiente de revisión. Comprueba el Programador de tareas."};
-        if(input.Action=="state")return new {server=Environment.MachineName,target,revision,active,enabled,dates=pending,plan.Forever,plan.Last,
+            return Report("Pausa externa o pendiente de revisión. Comprueba el Programador de tareas.");
+        if(input.Action=="state")return new {server=Environment.MachineName,inventory,target,revision,active,enabled,dates=pending,plan.Forever,plan.Last,
             first=first.ToString("yyyy-MM-dd"),next=enabled?((DateTime)task.NextRunTime).ToString("dd/MM/yyyy HH:mm"):"Deshabilitado"};
         if(input.Revision!=revision||now.TimeOfDay.TotalMinutes is >=119 and <=130||task.State==2||task.State==4)throw new InvalidOperationException();
         var cancel=input.Action=="resume";

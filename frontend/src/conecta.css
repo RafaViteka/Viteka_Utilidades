@@ -720,3 +720,5 @@ dialog.ops::backdrop{background:#041c2199}
 .ops :is(button,input,select){margin:5px;padding:9px;border-radius:10px}
 .ops-head{background:linear-gradient(115deg,#06352f,#07545a,#08765f);color:white;padding:16px;border-radius:15px}
 .ops-head p{color:white}
+dialog.ops{color:var(--ink)}
+dialog.ops .task-row{padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-sm);margin:0}

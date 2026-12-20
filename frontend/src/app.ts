@@ -79,7 +79,10 @@ export class AppComponent {
   );
   readonly hasTenencia = computed(() => this.utilities().some((u) => u.id === TENENCIA));
   readonly favorites = signal<string[]>([]);
-  readonly favoriteUtilities = computed(() => this.utilities().filter((u) => this.favorites().includes(u.id)));
+  readonly appCards = computed<Utility[]>(() => this.user()?.canManageUsers
+    ? [...this.utilities(), {id:'scheduled',name:'Tareas programadas',description:'Consulta el horario y gestiona las pausas del reinicio del servidor.'}]
+    : this.utilities());
+  readonly favoriteUtilities = computed(() => this.appCards().filter((u) => this.favorites().includes(u.id)));
   readonly tenenciaSummary = signal<TenenciaSummary | null>(null);
   readonly ready = signal(false);
   readonly updatePrompt = signal(false);
@@ -466,7 +469,7 @@ export class AppComponent {
     this.go('Actualizaciones');
   }
   utilityIcon(id: string) {
-    return id === TENENCIA ? 'shield' : 'grid';
+    return id === TENENCIA ? 'shield' : id === 'scheduled' ? 'clock' : 'grid';
   }
   navigate(item: NavItem) {
     if (item.utility === TENENCIA) this.openTenencia();
@@ -476,7 +479,7 @@ export class AppComponent {
     } else this.go(item.page);
   }
   isActive(item: NavItem) {
-    if (item.utility) return this.inTenencia();
+    if (item.utility) return item.utility===TENENCIA && this.inTenencia();
     if (item.page === 'Configuración') return this.inSettings();
     if (item.page === 'Aplicaciones') return this.page() === 'Aplicaciones' && !this.inTenencia();
     return this.page() === item.page;
@@ -825,6 +828,13 @@ export class AppComponent {
     }
   }
   openUtility(id: string) {
+    if(id==='scheduled' && this.user()?.canManageUsers){
+      setTimeout(()=>{
+        const dialog=document.querySelector<HTMLDialogElement>('#scheduled');
+        if(dialog && !dialog.open){dialog.showModal();void this.loadTasks()}
+      });
+      return;
+    }
     if (id === 'tenencia-obligatoria' && this.utilities().some((u) => u.id === id)) {
       this.selectedUtility.set(id);
       this.error.set('');
@@ -948,7 +958,7 @@ export class AppComponent {
   }
   stopTasks(){window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
   async loadTasks(){
-    if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('dialog.ops[open]'))this.stopTasks();else void this.loadTasks()},15000);
+    if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('#scheduled[open]'))this.stopTasks();else void this.loadTasks()},15000);
     if(this.taskBusy())return;
     this.taskBusy.set(true);
     try{this.schedule.set(await this.bridge.call('restart',{action:'state',revision:'',dates:[]}))}

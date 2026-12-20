@@ -264,7 +264,7 @@
                     class="favorite-toggle"
                     [class.on]="isFavorite(app.id)"
                     [attr.aria-pressed]="isFavorite(app.id)"
-                    aria-label="Favorito"
+                    [attr.aria-label]="app.id==='scheduled'?'Favorito de tareas programadas':'Favorito'" 
                     [title]="isFavorite(app.id) ? 'Quitar de la barra lateral' : 'Añadir a la barra lateral'"
                     (click)="toggleFavorite(app.id, $event)"
                   >
@@ -312,9 +312,8 @@
               <p>{{ subtitle() }}</p>
             </div>
           }
-          @if (page()==='Aplicaciones' && user()?.canManageUsers && !inTenencia()) {
-            <button class="primary" (click)="tasks.showModal();loadTasks()">Tareas programadas</button>
-            <dialog #tasks class="ops" (close)="stopTasks()">
+          @if (user()?.canManageUsers) {
+            <dialog id="scheduled" aria-label="Tareas programadas" #tasks class="ops" (close)="stopTasks()">
               <button style="float:right" (click)="tasks.close()">Cerrar</button>
               <h2>Tareas programadas</h2>
               @if (schedule(); as s) {
@@ -342,6 +341,12 @@
                   }
                 }
               } @else {<p>{{taskMsg()||'Consultando el servidor…'}}</p>}
+              @if(schedule()?.inventory?.length){
+                <h3>Tareas detectadas</h3>
+                @for(item of schedule().inventory;track item.path){
+                  <p class="task-row"><strong>{{item.path}}</strong> · {{item.state}} {{item.next}}</p>
+                }
+              }
               <button (click)="loadTasks()" [disabled]="taskBusy()">Actualizar</button>
             </dialog>
           }
@@ -374,18 +379,18 @@
             />
           } @else if (page() === 'Aplicaciones' || page() === 'Favoritos') {
             @if (
-              (page() === 'Aplicaciones' && utilities().length) ||
+              (page() === 'Aplicaciones' && appCards().length) ||
               (page() === 'Favoritos' && favoriteUtilities().length)
             ) {
               <section class="resource-grid">
-                @for (app of page() === 'Favoritos' ? favoriteUtilities() : utilities(); track app.id) {
+                @for (app of page() === 'Favoritos' ? favoriteUtilities() : appCards(); track app.id) {
                   <div class="utility-card">
                     <button
                       class="resource"
                       (click)="app.id === 'tenencia-obligatoria' ? openTenencia() : openUtility(app.id)"
                     >
                       <div class="resource-icon">
-                        <v-icon [name]="app.id === 'tenencia-obligatoria' ? 'shield' : 'grid'" />
+                        <v-icon [name]="utilityIcon(app.id)" />
                       </div>
                       <div>
                         <strong>{{ app.name }}</strong
@@ -398,7 +403,7 @@
                         class="favorite-toggle"
                         [class.on]="isFavorite(app.id)"
                         [attr.aria-pressed]="isFavorite(app.id)"
-                        aria-label="Favorito"
+                        [attr.aria-label]="app.id==='scheduled'?'Favorito de tareas programadas':'Favorito'" 
                         [title]="
                           isFavorite(app.id)
                             ? 'Quitar de favoritos y de la barra lateral'

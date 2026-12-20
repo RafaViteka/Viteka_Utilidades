@@ -34,3 +34,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.104 · Preparación de pruebas
 2026-12-20 00:38 UTC · Portal de soporte · Navegador integrado y cuentas por usuario o rol
+
+## 0.18.105 · Preparación de pruebas
+2026-12-20 14:52 UTC · Tarjeta de tareas, favoritos y detección de reinicios en subcarpetas

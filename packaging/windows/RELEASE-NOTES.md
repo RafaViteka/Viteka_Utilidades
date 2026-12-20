@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.105
+
+Tarjeta de tareas, favoritos y detección de reinicios en subcarpetas
+
 # Viteka Conecta 0.18.104
 
 Portal de soporte · Navegador integrado y cuentas por usuario o rol
