@@ -932,6 +932,37 @@ export class AppComponent {
       this.notify('No se pudo guardar el zoom.', 'warn');
     }
   }
+  schedule=signal<any>(null);
+  taskBusy=signal(false);taskMsg=signal('');
+  mode='night';day='';endDay='';dates:string[]=[];
+  timer?:number;
+  addDay(){this.dates=[...new Set([...this.dates,this.day])].sort()}
+  removeDay(d:string){this.dates=this.dates.filter(x=>x!==d)}
+  planned(){
+    const first=this.schedule()?.first;
+    if(this.mode==='night')return [first];
+    if(this.mode==='dates')return this.dates;
+    if(this.mode!=='range'||!this.day||this.day<first||this.endDay<this.day)return [];
+    const count=(Date.parse(this.endDay)-Date.parse(this.day))/86400000+1;
+    return count>90?[]:Array.from({length:count},(_,i)=>new Date(Date.parse(this.day)+i*86400000).toISOString().slice(0,10));
+  }
+  stopTasks(){window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
+  async loadTasks(){
+    if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('dialog.ops[open]'))this.stopTasks();else void this.loadTasks()},15000);
+    if(this.taskBusy())return;
+    this.taskBusy.set(true);
+    try{this.schedule.set(await this.bridge.call('restart',{action:'state',revision:'',dates:[]}))}
+    catch{this.schedule.set(null);this.taskMsg.set('Servidor sin conexión o incompatible. No se pudo comprobar el estado.')}
+    finally{this.taskBusy.set(false)}
+  }
+  async changeTask(action:string){
+    const s=this.schedule(),dates=action==='pause'?this.planned():[];
+    if(!confirm(s.server+' · '+(action==='resume'?'Reactivar el horario':action==='forever'?'Pausar indefinidamente':'Pausar '+dates.join(', '))))return;
+    this.taskBusy.set(true);
+    try{await this.bridge.call('restart',{action,revision:s.revision,dates});this.notify('Cambio verificado en el servidor.')}
+    catch(e){this.notify(this.message(e),'warn')}
+    finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
+  }
   async open(id: string) {
     try {
       const r = await this.bridge.call<{ opened: boolean }>('resource.open', { id });

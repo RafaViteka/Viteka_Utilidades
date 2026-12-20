@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.103
+
+Tareas programadas · Pausas del reinicio con auditoría y permisos
+
 # Viteka Conecta 0.18.102
 
 Ficha ampliada, numeración por edición y animación de acceso

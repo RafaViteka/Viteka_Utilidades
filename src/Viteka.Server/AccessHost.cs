@@ -150,6 +150,9 @@ internal static class AccessHost
             if (!sessions.TryGetValue(key, out var session) || session.Expires <= DateTimeOffset.UtcNow) { sessions.TryRemove(key, out _); throw new AccessSessionException(); }
             var who = session.Agent.RequireUser(true); context.Items["audit-actor"] = new AuditActor(who.Id,who.Name); return session.Agent;
         }
+        var restart=new RestartSchedule(database);
+        app.MapPost("/access/restart",(HttpContext ctx, RestartSchedule.Request req) =>
+            Results.Ok(restart.Handle(Agent(ctx).RequireUser(),req,ctx.Connection.RemoteIpAddress?.ToString()??"local")));
         app.MapGet("/access/health", () => Results.Ok(new { status = "ok", version = typeof(AccessHost).Assembly.GetName().Version?.ToString(3) }));
         app.MapPost("/access/review/identity",(HttpContext context)=>{
             var address=context.Connection.RemoteIpAddress;

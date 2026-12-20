@@ -245,6 +245,7 @@ public partial class MainWindow : Window
             {
                 try { await Access.UtilityAsync(action); throw new InvalidOperationException("Service accepted a forbidden utility action."); } catch (AccessDeniedException) { }
             }
+            await DeniedSmoke("restart",new{action="state",revision="",dates=Array.Empty<string>()});
             await DeniedSmoke("audit.query",new{});
             await DeniedSmoke("catalog.data.state",new{});
             await DeniedSmoke("users.create", new { name = "forbidden", role = "SuperAdministrator", password = "SmokeForbiddenPassword1", utilityIds = Array.Empty<string>() });
@@ -328,6 +329,12 @@ public partial class MainWindow : Window
                 if (actor is null) throw new AccessSessionException();
                 if (command.StartsWith("pharmacy.", StringComparison.Ordinal) && !AccessPolicy.CanManageUsers(actor) || command == "tenencia.schema" && !AccessPolicy.CanConfigure(actor) || command.StartsWith("tenencia.catalog.", StringComparison.Ordinal) && !AccessPolicy.CanConfigureTenencia(actor) || command is "tenencia.state" or "tenencia.query" && !AccessPolicy.CanUse(actor, Viteka.Contracts.UtilityCatalog.TenenciaId,Viteka.Contracts.UtilityCatalog.Items)) throw new AccessDeniedException();
                 Reply(id, await Access.UtilityAsync(command, root.TryGetProperty("payload", out var payload) ? payload : null)); return;
+            }
+            if(command=="restart"){
+                var data=root.GetProperty("payload");
+                Reply(id,await Access.UtilityAsync("restart",JsonSerializer.SerializeToElement(new{
+                    action=data.GetProperty("action"),revision=data.GetProperty("revision"),dates=data.GetProperty("dates"),station=Environment.MachineName
+                })));return;
             }
             if(command?.StartsWith("catalog.data.",StringComparison.Ordinal)==true || command is "audit.settings" or "audit.query" or "activity.record" or "declaration.state" or "declaration.save" or "cotejo.state" or "cotejo.save" or "cotejo.draft" or "cotejo.clear" or "cotejo.history" or "cotejo.delete" or "tenencia.policy.state" or "tenencia.policy.save"){
                 Reply(id,await Access.UtilityAsync(command!,root.TryGetProperty("payload",out var extra)?extra:null));return;

@@ -28,3 +28,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.102 · Preparación de pruebas
 2026-12-20 00:22 UTC · Ficha ampliada, numeración por edición y animación de acceso
+
+## 0.18.103 · Preparación de pruebas
+2026-12-20 00:32 UTC · Tareas programadas · Pausas del reinicio con auditoría y permisos

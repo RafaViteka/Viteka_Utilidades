@@ -289,6 +289,39 @@
               <p>{{ subtitle() }}</p>
             </div>
           }
+          @if (page()==='Aplicaciones' && user()?.canManageUsers && !inTenencia()) {
+            <button class="primary" (click)="tasks.showModal();loadTasks()">Tareas programadas</button>
+            <dialog #tasks class="ops" (close)="stopTasks()">
+              <button style="float:right" (click)="tasks.close()">Cerrar</button>
+              <h2>Tareas programadas</h2>
+              @if (schedule(); as s) {
+                <p>Servidor · {{s.server}}</p>
+                @if (s.error) { <p role="alert">{{s.error}}</p> }
+                @else {
+                  <div class="ops-head"><strong>Reinicio del servidor · {{s.active?'Pausa registrada':'Activo'}}</strong>
+                  <p>{{s.target}} · 02:00</p>
+                  <p>Próxima ejecución según Windows · {{s.next}}</p></div>
+                  <p>Última modificación · {{s.last || 'Sin registro en Conecta'}}</p>
+                  @if(s.active){
+                    <p>{{s.forever?'Pausa indefinida':s.dates.join(' · ')+' · Reactivación a las 04:00 al terminar cada período'}}</p>
+                    <button class="primary" [disabled]="taskBusy()" (click)="changeTask('resume')" title="Recupera el horario sin reiniciar ahora">Reactivar reinicio</button>
+                  } @else {
+                    <select aria-label="Duración" [(ngModel)]="mode" (change)="dates=[]">
+                    <option value="night">Próxima madrugada</option><option value="dates">Una o varias fechas</option><option value="range">Período</option><option value="forever">Indefinidamente</option></select>
+                    @if(mode==='dates'||mode==='range'){
+                      <label>Fecha <input type="date" [min]="s.first" [(ngModel)]="day"></label>
+                      @if(mode==='range'){<label>Hasta el día incluido <input type="date" [min]="day" [(ngModel)]="endDay"></label>}
+                      @else {<button (click)="addDay()" [disabled]="!day||day<s.first">Añadir fecha</button>
+                      @for(d of dates;track d){<button (click)="removeDay(d)">{{d}} ×</button>}}
+                    }
+                    <p>{{mode==='forever'?'Hasta reactivación manual':planned().length+' madrugadas · '+planned().join(', ')+' · Recuperación a las 04:00 al terminar cada período. Máximo 90 fechas en dos años. Se mantienen las exclusiones previas.'}}</p>
+                    <button class="primary" title="Revisar las fechas antes de aplicar" [disabled]="taskBusy()||mode!=='forever'&&!planned().length" (click)="changeTask(mode==='forever'?'forever':'pause')">Confirmar pausa</button>
+                  }
+                }
+              } @else {<p>{{taskMsg()||'Consultando el servidor…'}}</p>}
+              <button (click)="loadTasks()" [disabled]="taskBusy()">Actualizar</button>
+            </dialog>
+          }
           @if (inSettings()) {
             <div class="settings-tabs" role="group" aria-label="Secciones de configuración">
               <button [class.active]="page() === 'Configuración'" (click)="go('Configuración')">Resumen</button>
