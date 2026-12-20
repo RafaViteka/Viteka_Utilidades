@@ -407,17 +407,19 @@
                 <span class="unworked-label"><v-icon name="packageOff" />No trabajado</span>
               }
             </header>
-            <dl>
-              <div><dt>Stock actual</dt><dd>{{ number(article.stock) }}</dd></div>
-              <div><dt>Stock mín.</dt><dd>{{ article.minimumStock === null || article.minimumStock === undefined ? '' : number(article.minimumStock) }}</dd></div>
-              <div><dt>Última compra</dt><dd>{{ detailDate(article.lastPurchase) }}</dd></div>
-              <div><dt>Última venta</dt><dd>{{ detailDate(article.lastSale) }}</dd></div>
-              <div><dt>Laboratorio</dt><dd>{{ article.laboratory || '' }}</dd></div>
-              <div><dt>Último proveedor</dt><dd>{{ article.lastSupplier || '' }}</dd></div>
-              <div><dt>Fecha de caducidad</dt><dd>@if (expiryState(article); as e) { <span class="expiry" [attr.data-expiry]="e" [title]="expiryTitle(article)">{{ expiryText(article) }}</span> }</dd></div>
-              <div><dt>PVP</dt><dd>{{ article.pvp === null || article.pvp === undefined ? 'Sin precio' : pvp(article.pvp) }}</dd></div>
-              <div><dt>Agrupación homogénea (AH)</dt><dd>{{ article.homogeneous || '' }}</dd></div>
-              <div><dt>Código de barras</dt><dd>{{ article.barcode || '' }}</dd></div>
+            <dl class="article-highlights">
+              <div><dt>Stock actual</dt><dd>{{ article.stock == null ? 'Sin dato' : number(article.stock) }} <span class="article-state" [attr.data-state]="article.stock == null ? 'none' : article.stock <= 0 ? 'expired' : article.minimumStock == null ? 'none' : article.stock < article.minimumStock ? 'soon' : 'ok'">{{ article.stock == null ? 'Sin dato' : article.stock <= 0 ? 'Agotado' : article.minimumStock == null ? 'Mínimo sin dato' : article.stock < article.minimumStock ? 'Insuficiente' : 'Suficiente' }}</span></dd></div>
+              <div><dt>PVP</dt><dd>{{ article.pvp == null ? 'Sin precio' : pvp(article.pvp) }}</dd></div>
+              <div><dt>Fecha de caducidad</dt><dd>{{ article.expiry ? expiryText(article) : 'Sin dato' }} @if (expiryState(article); as e) { <span class="article-state" [attr.data-state]="e" [title]="expiryTitle(article)">{{ e === 'ok' ? 'En fecha' : e === 'soon' ? 'Próxima' : e === 'expired' ? 'Caducado' : 'Sin dato' }}</span> }</dd></div>
+            </dl>
+            <dl class="article-secondary">
+              <div><dt>Stock mín.</dt><dd>{{ article.minimumStock == null ? '—' : number(article.minimumStock) }}</dd></div>
+              <div><dt>Última compra</dt><dd>{{ detailDate(article.lastPurchase) || '—' }}</dd></div>
+              <div><dt>Última venta</dt><dd>{{ detailDate(article.lastSale) || '—' }}</dd></div>
+              <div><dt>Laboratorio</dt><dd>{{ article.laboratory || '—' }}</dd></div>
+              <div><dt>Último proveedor</dt><dd>{{ article.lastSupplier || '—' }}</dd></div>
+              <div><dt>Agrupación homogénea (AH)</dt><dd>{{ article.homogeneous || '—' }}</dd></div>
+              <div><dt>Código de barras</dt><dd>{{ article.barcode || '—' }}</dd></div>
               <div><dt>Clasificación</dt><dd><span class="abc-badge" [attr.data-abc]="article.classification?.toUpperCase() || '-'">{{ article.classification?.toUpperCase() || '-' }}</span></dd></div>
             </dl>
           </section>

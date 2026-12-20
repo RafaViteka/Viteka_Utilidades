@@ -1,3 +1,8 @@
+# Viteka Conecta 0.18.101
+
+- Ficha del artículo con stock, PVP y caducidad destacados.
+- Indicadores de estado con texto y color según los datos disponibles.
+
 # Viteka Conecta 0.18.28
 
 - Corregidos los colores del panel de documentación y los botones de Cotejo.
