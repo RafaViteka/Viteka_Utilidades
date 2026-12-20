@@ -100,7 +100,7 @@ public partial class MainWindow : Window
           if(!(jira||identity)||window!==window.top)return '';
           const visible=selector=>Array.from(document.querySelectorAll(selector)).find(e=>e.getClientRects().length&&!e.disabled&&!e.readOnly&&getComputedStyle(e).visibility==='visible');
           const password=visible('input[type=password]:not([autocomplete=new-password])');
-          const email=visible('input[type=email],input[autocomplete=username],input[name=username],input[name=email],input#username,input#email');
+          const email=visible('input[type=email],input#user-email,input[name=user-email],input[autocomplete=email],input[autocomplete=username],input[name=username],input[name=email],input#username,input#email');
           const field=password||email;
           if(!field||field.value)return '';
           const kind=password?'password':'email';

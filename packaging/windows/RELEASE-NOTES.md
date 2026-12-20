@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.115
+
+Portal · Detectar el campo user-email del formulario de Atlassian
+
 # Viteka Conecta 0.18.114
 
 Aviso final de actualización en primer plano hasta pulsar Cerrar

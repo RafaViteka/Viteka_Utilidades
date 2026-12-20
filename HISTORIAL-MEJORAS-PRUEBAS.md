@@ -64,3 +64,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.114 · Preparación de pruebas
 2026-12-20 20:38 UTC · Aviso final de actualización en primer plano hasta pulsar Cerrar
+
+## 0.18.115 · Preparación de pruebas
+2026-12-20 20:46 UTC · Portal · Detectar el campo user-email del formulario de Atlassian
