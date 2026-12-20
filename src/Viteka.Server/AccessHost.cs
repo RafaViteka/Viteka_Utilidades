@@ -150,6 +150,49 @@ internal static class AccessHost
             if (!sessions.TryGetValue(key, out var session) || session.Expires <= DateTimeOffset.UtcNow) { sessions.TryRemove(key, out _); throw new AccessSessionException(); }
             var who = session.Agent.RequireUser(true); context.Items["audit-actor"] = new AuditActor(who.Id,who.Name); return session.Agent;
         }
+        app.MapPost("/access/portal",(HttpContext ctx,JsonElement request)=>{
+            var user=Agent(ctx).RequireUser();
+            var actor=new AuditActor(user.Id,user.Name);
+            var action=request.GetProperty("action").GetString();
+            var manager=AccessPolicy.CanManageUsers(user);
+            var full=AccessPolicy.CanConfigure(user);
+            var key="support.credentials";
+            ctx.Response.Headers.CacheControl="no-store";
+            return database.Transaction<IResult>((c,tx)=>{
+                var raw=PharmacyDatabase.Get(c,tx,key);
+                var all=raw==null?new List<PortalAccount>():JsonSerializer.Deserialize<List<PortalAccount>>(raw,PharmacyDatabase.Json)!;
+                bool Use(PortalAccount a)=>a.Users.Contains(user.Id)||a.Roles.Contains(user.Role.ToString());
+                bool Manage(PortalAccount a)=>full||manager&&a.Owner==user.Id;
+                if(action=="list")return Results.Ok(new{accounts=all.Where(a=>Use(a)||Manage(a)).Select(a=>new{a.Id,a.Label,allowed=Use(a),manage=Manage(a),roles=Manage(a)?a.Roles:Array.Empty<string>(),users=Manage(a)?a.Users:Array.Empty<string>()}).ToArray()});
+                var id=request.GetProperty("id").GetString();
+                var current=all.SingleOrDefault(a=>a.Id==id);
+                if(action=="use"){
+                    if(current==null||!Use(current))throw new AccessDeniedException();
+                    PharmacyDatabase.Record(c,tx,actor,"portal.use","ok","Acceso autorizado · "+current.Label);
+                    return Results.Ok(JsonSerializer.Deserialize<JsonElement>(Unprotect(Convert.FromBase64String(current.Cipher))));
+                }
+                if(!manager||id!=""&&(current==null||!Manage(current)))throw new AccessDeniedException();
+                if(current!=null)all.Remove(current);
+                if(action=="save"){
+                    var label=request.GetProperty("label").GetString()?.Trim()??"";
+                    var roles=request.GetProperty("roles").Deserialize<string[]>()??[];
+                    var users=request.GetProperty("users").Deserialize<string[]>()??[];
+                    var email=request.GetProperty("email").GetString()??"";
+                    var password=request.GetProperty("password").GetString()??"";
+                    if(label.Length is 0 or >80||roles.Any(x=>x is not ("Administrator" or "SuperAdministrator" or "User"))||users.Any(x=>!Guid.TryParseExact(x,"N",out _))||roles.Length+users.Length==0||email.Length>254||password.Length>512)throw new ArgumentException();
+                    var cipher=email==""&&password==""?current?.Cipher:email.Contains('@')&&password.Length>0?Convert.ToBase64String(Protect(JsonSerializer.SerializeToUtf8Bytes(new{email,password}))):null;
+                    if(cipher==null)throw new ArgumentException();
+                    all.Add(new(current?.Id??Guid.NewGuid().ToString("N"),current?.Owner??user.Id,label,roles,users,cipher));
+                }else if(action!="delete"||current==null)throw new ArgumentException();
+                PharmacyDatabase.Set(c,tx,key,all);
+                PharmacyDatabase.Record(c,tx,actor,"portal."+action,"ok",current?.Label??all.Last().Label);
+                return Results.Ok(new{saved=true});
+            });
+        });
+
+        var restart=new RestartSchedule(database);
+        app.MapPost("/access/restart",(HttpContext ctx, RestartSchedule.Request req) =>
+            Results.Ok(restart.Handle(Agent(ctx).RequireUser(),req,ctx.Connection.RemoteIpAddress?.ToString()??"local")));
         app.MapGet("/access/health", () => Results.Ok(new { status = "ok", version = typeof(AccessHost).Assembly.GetName().Version?.ToString(3) }));
         app.MapPost("/access/review/identity",(HttpContext context)=>{
             var address=context.Connection.RemoteIpAddress;
@@ -370,6 +413,7 @@ internal static class AccessHost
         });
         await app.RunAsync();
     }
+    private sealed record PortalAccount(string Id,string Owner,string Label,string[] Roles,string[] Users,string Cipher);
     private static byte[] Protect(byte[] value) { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); return ProtectedData.Protect(value, null, DataProtectionScope.LocalMachine); }
     private static byte[] Unprotect(byte[] value) { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(); return ProtectedData.Unprotect(value, null, DataProtectionScope.LocalMachine); }
     private static string Hash(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));

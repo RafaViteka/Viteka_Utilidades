@@ -932,7 +932,66 @@ export class AppComponent {
       this.notify('No se pudo guardar el zoom.', 'warn');
     }
   }
+  schedule=signal<any>(null);
+  taskBusy=signal(false);taskMsg=signal('');
+  mode='night';day='';endDay='';dates:string[]=[];
+  timer?:number;
+  addDay(){this.dates=[...new Set([...this.dates,this.day])].sort()}
+  removeDay(d:string){this.dates=this.dates.filter(x=>x!==d)}
+  planned(){
+    const first=this.schedule()?.first;
+    if(this.mode==='night')return [first];
+    if(this.mode==='dates')return this.dates;
+    if(this.mode!=='range'||!this.day||this.day<first||this.endDay<this.day)return [];
+    const count=(Date.parse(this.endDay)-Date.parse(this.day))/86400000+1;
+    return count>90?[]:Array.from({length:count},(_,i)=>new Date(Date.parse(this.day)+i*86400000).toISOString().slice(0,10));
+  }
+  stopTasks(){window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
+  async loadTasks(){
+    if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('dialog.ops[open]'))this.stopTasks();else void this.loadTasks()},15000);
+    if(this.taskBusy())return;
+    this.taskBusy.set(true);
+    try{this.schedule.set(await this.bridge.call('restart',{action:'state',revision:'',dates:[]}))}
+    catch{this.schedule.set(null);this.taskMsg.set('Servidor sin conexión o incompatible. No se pudo comprobar el estado.')}
+    finally{this.taskBusy.set(false)}
+  }
+  async changeTask(action:string){
+    const s=this.schedule(),dates=action==='pause'?this.planned():[];
+    if(!confirm(s.server+' · '+(action==='resume'?'Reactivar el horario':action==='forever'?'Pausar indefinidamente':'Pausar '+dates.join(', '))))return;
+    this.taskBusy.set(true);
+    try{await this.bridge.call('restart',{action,revision:s.revision,dates});this.notify('Cambio verificado en el servidor.')}
+    catch(e){this.notify(this.message(e),'warn')}
+    finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
+  }
+  availableAccounts=signal<any[]>([]);
+  portalMessage=signal('');
+  portalRoles=[{id:'User',name:'Usuarios'},{id:'Administrator',name:'Administradores'},{id:'SuperAdministrator',name:'Superadministradores'}];
+  account={id:'',label:'',email:'',password:'',roles:[] as string[],users:[] as string[]};
+  resetAccount(){this.account={id:'',label:'',email:'',password:'',roles:[],users:[]}}
+  editAccount(a:any){this.resetAccount();this.account={...this.account,id:a.id,label:a.label,users:[...a.users],roles:[...a.roles]}}
+  toggleGrant(list:string[],id:string){if(list.includes(id))list.splice(list.indexOf(id),1);else list.push(id)}
+  async portalAction(action:string,id=''){
+    if(action==='delete'&&!confirm('¿Eliminar esta cuenta de Conecta?'))return;
+    try{
+      const payload=action==='save'?{...this.account,action}:{action,id};
+      this.account.password='';
+      const res=await this.bridge.call<any>('portal',payload);
+      if(action==='open')return;
+      if(action==='list'){
+        this.availableAccounts.set(res.accounts);
+        this.portalMessage.set(res.accounts.length?'Elige una cuenta. En el navegador pulsa Completar acceso asignado en cada paso.':'No hay cuentas asignadas.');
+      }else{this.resetAccount();await this.portalAction('list')}
+    }catch(e){this.portalMessage.set(this.message(e))}
+  }
   async open(id: string) {
+    if(id==='support'){
+      this.dialog.set(null);
+      if(this.page()!=='Inicio')this.go('Inicio');
+      this.availableAccounts.set([]);this.resetAccount();this.portalMessage.set('Consultando cuentas…');
+      setTimeout(()=>document.querySelector<HTMLDialogElement>('#accounts')?.showModal());
+      if(this.user()?.canManageUsers)void this.loadUsers();
+      await this.portalAction('list');return;
+    }
     try {
       const r = await this.bridge.call<{ opened: boolean }>('resource.open', { id });
       if (id === 'anydesk' && !r.opened) {

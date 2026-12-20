@@ -715,3 +715,8 @@ html.still .login-screen .auth-card:before,
 html.still .login-screen .primary:before { animation: none; }
 .login-screen.reset-motion .auth-card:before,
 .login-screen.reset-motion .primary:before { animation: none; }
+dialog.ops{color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:24px;width:min(620px,95vw);max-height:85vh;overflow:auto;overflow-wrap:anywhere}
+dialog.ops::backdrop{background:#041c2199}
+.ops :is(button,input,select){margin:5px;padding:9px;border-radius:10px}
+.ops-head{background:linear-gradient(115deg,#06352f,#07545a,#08765f);color:white;padding:16px;border-radius:15px}
+.ops-head p{color:white}
