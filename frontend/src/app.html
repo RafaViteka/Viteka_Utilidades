@@ -332,12 +332,16 @@
                 }
               } @else {<p>{{taskMsg()||'Consultando el servidor…'}}</p>}
               @if(schedule()?.inventory?.length){
-                <h3>Tareas detectadas</h3>
+                <h3>Carpeta Viteka</h3>
                 @for(item of schedule().inventory;track item.path){
-                  <p class="task-row"><strong>{{item.path}}</strong> · {{item.state}} {{item.next}}</p>
+                  <div class="task-row"><div><strong>{{item.path}}</strong><br>{{item.state}} {{item.next}}</div>
+                    @if(user()?.canConfigure && item.token){
+                      <button [disabled]="taskBusy()" (click)="toggleScheduled(item)">{{item.enabled?'Deshabilitar':'Habilitar'}}</button>
+                    }
+                  </div>
                 }
               }
-              <button (click)="loadTasks()" [disabled]="taskBusy()">Actualizar</button>
+              <button (click)="taskShortcut()">Crear acceso en el escritorio</button><p role="status">{{taskFeedback()}}</p><button (click)="loadTasks()" [disabled]="taskBusy()">Actualizar</button>
             </dialog>
           }
           @if (inSettings()) {

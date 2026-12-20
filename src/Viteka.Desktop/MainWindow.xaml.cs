@@ -11,6 +11,7 @@ namespace Viteka.Desktop;
 
 public partial class MainWindow : Window
 {
+    private bool launchTasks=Environment.GetCommandLineArgs().Contains("--viteka-tasks");
     private async Task ShowPortal(string id, Action opened)
     {
         var user=await Access.RequireUserAsync();
@@ -413,6 +414,31 @@ public partial class MainWindow : Window
                 }
                 if(portalAction is not ("list" or "save" or "delete"))throw new AccessDeniedException();
                 Reply(id,await Access.UtilityAsync("portal",portalData));return;
+            }
+            if(command is "tasks.start" or "tasks.shortcut"){
+                if(actor is null||!AccessPolicy.CanManageUsers(actor))throw new AccessDeniedException();
+                if(command=="tasks.start"){
+                    var requested=launchTasks;
+                    launchTasks=false;
+                    Reply(id,new{requested});return;
+                }
+                string desktopPath=Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                if(string.IsNullOrEmpty(desktopPath))throw new IOException();
+                string linkPath=Path.Combine(desktopPath,"Viteka - Tareas programadas.lnk");
+                string executablePath=Environment.ProcessPath??throw new IOException();
+                dynamic wsh=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true)!)!;
+                dynamic shortcut=wsh.CreateShortcut(linkPath);
+                if(File.Exists(linkPath)){
+                    if(!string.Equals((string)shortcut.TargetPath,executablePath,StringComparison.OrdinalIgnoreCase)||
+                        (string)shortcut.Arguments!="--viteka-tasks")throw new IOException();
+                }else{
+                    shortcut.TargetPath=executablePath;
+                    shortcut.Arguments="--viteka-tasks";
+                    shortcut.WorkingDirectory=AppContext.BaseDirectory;
+                    shortcut.IconLocation=executablePath+",0";
+                    shortcut.Save();
+                }
+                Reply(id,new{created=File.Exists(linkPath)});return;
             }
             if(command=="restart"){
                 var data=root.GetProperty("payload");

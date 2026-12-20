@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.108
+
+Tareas de Viteka · Filtro, habilitación, auditoría y acceso desde el escritorio
+
 # Viteka Conecta 0.18.107
 
 Portal de soporte · Mostrar la ventana antes de inicializar WebView2 y confirmar la apertura

@@ -587,6 +587,11 @@ export class AppComponent {
     this.selectedUtility.set(null);
     this.page.set('Inicio');
     this.ready.set(true);
+    if(this.user()?.canManageUsers && this.bridge.native){
+      void this.bridge.call<{requested:boolean}>('tasks.start').then(r=>{
+        if(r.requested && this.user()?.canManageUsers){this.go('Aplicaciones');this.openUtility('scheduled')}
+      }).catch(()=>{});
+    }
   }
   async login() {
     if (this.busy()) return;
@@ -956,14 +961,38 @@ export class AppComponent {
     const count=(Date.parse(this.endDay)-Date.parse(this.day))/86400000+1;
     return count>90?[]:Array.from({length:count},(_,i)=>new Date(Date.parse(this.day)+i*86400000).toISOString().slice(0,10));
   }
-  stopTasks(){window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
+  stopTasks(){this.taskFeedback.set('');window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
   async loadTasks(){
     if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('#scheduled[open]'))this.stopTasks();else void this.loadTasks()},15000);
     if(this.taskBusy())return;
     this.taskBusy.set(true);
-    try{this.schedule.set(await this.bridge.call('restart',{action:'state',revision:'',dates:[]}))}
+    try{
+      const data=await this.bridge.call<any>('restart',{action:'state',revision:'',dates:[]});
+      const inFolder=(path:string)=>/^\\Viteka\\[^\\/]+$/i.test(path);
+      data.inventory=(data.inventory??[]).filter((t:any)=>inFolder(t.path));
+      if(data.target && !inFolder(data.target))data.error='El reinicio está fuera de la carpeta Viteka. Actualiza el servidor.';
+      this.schedule.set(data);
+    }
     catch{this.schedule.set(null);this.taskMsg.set('Servidor sin conexión o incompatible. No se pudo comprobar el estado.')}
     finally{this.taskBusy.set(false)}
+  }
+  taskFeedback=signal('');
+  async taskShortcut(){
+    try{
+      const r=await this.bridge.call<{created:boolean}>('tasks.shortcut');
+      this.taskFeedback.set(r.created?'Acceso disponible en el escritorio. Inicia sesión para gestionar las tareas.':'No se pudo crear el acceso.');
+    }catch{this.taskFeedback.set('Comprueba los permisos del escritorio y si ya hay otro acceso con ese nombre.')}
+  }
+  async toggleScheduled(item:any){
+    if(this.taskBusy()||!item.token)return;
+    const label=item.enabled?'Deshabilitar':'Habilitar';
+    if(!confirm(label+' '+item.path+' en '+this.schedule().server+'? '+(item.enabled?'No detiene una ejecución en curso.':'Windows puede ejecutar tareas pendientes.')))return;
+    this.taskBusy.set(true);
+    try{
+      const r=await this.bridge.call<{saved:boolean}>('restart',{action:item.enabled?'disable':'enable',revision:item.token,dates:[]});
+      this.taskFeedback.set(r.saved?'Estado verificado en Windows.':'No se confirmó el cambio. Actualiza el servidor.');
+    }catch{this.taskFeedback.set('No se pudo confirmar el cambio. Revisa los permisos y el estado de la tarea.')}
+    finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
   }
   async changeTask(action:string){
     const s=this.schedule(),dates=action==='pause'?this.planned():[];

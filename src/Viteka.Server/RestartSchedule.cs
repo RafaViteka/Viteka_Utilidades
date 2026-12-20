@@ -31,6 +31,11 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
         var blocked=false;
         var legacyPause=false;
         var privileged=AccessPolicy.CanConfigure(actor);
+        var toggle=input.Action is "enable" or "disable";
+        if(toggle&&!privileged)throw new AccessDeniedException();
+        string Token(string path,string xml,bool enabled)=>Convert.ToHexString(
+            System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(path+"|"+enabled+"|"+xml)));
+        string? selected=null;
         void Scan(dynamic current)
         {
             foreach(dynamic item in current.GetTasks(1))
@@ -41,9 +46,14 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
                 bool known=Regex.IsMatch(name,@"\A(Reinicio diario|Reinicio 9 de 10|Viteka_Reinicio_9_de_10(_desde_\d{4}-\d{2}-\d{2})?)\z",RegexOptions.IgnoreCase);
                 bool helper=name.Equals("Viteka - Reactivar reinicio",StringComparison.OrdinalIgnoreCase);
                 if(helper && (on && (DateTime)item.NextRunTime>DateTime.Now || !on && item.Definition.RegistrationInfo.Source=="Viteka.PausaReinicio.3"))legacyPause=true;
+                if(helper||name.StartsWith("Conecta-",StringComparison.OrdinalIgnoreCase))continue;
                 if(privileged||known){
+                    bool protectedPlan=stored!=null&&string.Equals(stored.Path,path,StringComparison.OrdinalIgnoreCase)
+                        &&(stored.Forever||stored.Dates.Any(x=>DateTime.ParseExact(x,"yyyy-MM-dd",null).AddHours(4)>DateTime.Now));
+                    string token=privileged&&!protectedPlan?Token(path,(string)item.Xml,on):"";
+                    if(toggle&&token.Length>0&&input.Revision==token)selected=name;
                     DateTime next=on?(DateTime)item.NextRunTime:DateTime.MinValue;
-                    inventory.Add(new{path,state=on?"Habilitada":"Deshabilitada",next=next>DateTime.Now?next.ToString("dd/MM/yyyy HH:mm"):""});
+                    inventory.Add(new{path,token,enabled=on,state=on?"Habilitada":"Deshabilitada",next=next>DateTime.Now?next.ToString("dd/MM/yyyy HH:mm"):""});
                 }
                 if(!known && !Regex.IsMatch(name,@"reinici|reboot|restart",RegexOptions.IgnoreCase))continue;
                 if(helper||name.StartsWith("Conecta-",StringComparison.OrdinalIgnoreCase))continue;
@@ -55,17 +65,36 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
                 if(!restart){if(known&&on)blocked=true;continue;}
                 if(!Regex.IsMatch(path,@"\A\\[\p{L}\p{N} _().\\-]+\z")){blocked=true;continue;}
                 tasks.Add(item);
-                if(!known&&!privileged)inventory.Add(new{path,state=on?"Habilitada":"Deshabilitada",next=""});
+                if(!known&&!privileged)inventory.Add(new{path,token="",enabled=on,state=on?"Habilitada":"Deshabilitada",next=""});
             }
-            foreach(dynamic child in current.GetFolders(0))
-                if(!string.Equals((string)child.Path,@"\Microsoft",StringComparison.OrdinalIgnoreCase)) Scan((object)child);
         }
-        try{Scan((object)service.GetFolder(@"\"));}
-        catch(System.UnauthorizedAccessException){blocked=true;}
         object Report(string error)=>new{error,server=Environment.MachineName,inventory};
+        try{Scan((object)service.GetFolder(@"\Viteka"));}
+        catch(Exception e) when(!toggle && (e.HResult==unchecked((int)0x80070002)||e.HResult==unchecked((int)0x80070003)))
+        {return Report(@"No existe la carpeta \Viteka en el servidor.");}
+        catch(System.UnauthorizedAccessException) when(!toggle){return Report(@"Sin acceso a \Viteka.");}
+        if(toggle){
+            if(selected==null||legacyPause||selected.Contains('\\')||selected.Contains('/'))throw new InvalidOperationException();
+            dynamic root=service.GetFolder(@"\Viteka");
+            dynamic entry=root.GetTask(selected);
+            bool desiredState=input.Action=="enable";
+            string fullPath=@"\Viteka\"+selected;
+            if((string)entry.Path!=fullPath||(bool)entry.Enabled==desiredState||
+                Token(fullPath,(string)entry.Xml,(bool)entry.Enabled)!=input.Revision)throw new InvalidOperationException();
+            var who=new AuditActor(actor.Id,actor.Name);
+            string operation=Guid.NewGuid().ToString("N");
+            string detail=fullPath+" · "+actor.Name+" · "+ip;
+            db.Record(who,"task."+input.Action,"pending",detail,operation);
+            try{
+                entry.Enabled=desiredState;
+                if((bool)root.GetTask(selected).Enabled!=desiredState)throw new InvalidOperationException();
+            }catch{db.Complete(operation,who,"error",detail);throw;}
+            db.Complete(operation,who,"ok",detail);
+            return new{saved=true};
+        }
         if(blocked)return Report("Hay una carpeta sin acceso o una tarea con configuración incompatible. Revisa las tareas detectadas.");
         if(legacyPause)return Report("Existe una pausa de la herramienta anterior. Se conserva sin cambios.");
-        if(tasks.Count==0)return Report("No se encontró un reinicio activo compatible. Comprueba el nombre, la acción y si está habilitado.");
+        if(tasks.Count==0)return Report("Sin reinicio programado compatible activo en Viteka.");
         if(tasks.Count>1)return Report("Hay varios reinicios activos o con pausa registrada. Revisa las coincidencias antes de realizar cambios.");
         dynamic task=tasks.Single();
         string target=task.Path;
