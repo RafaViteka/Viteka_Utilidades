@@ -314,7 +314,7 @@
                   </tr></thead><tbody>
                   @for(item of s.inventory;track item.path){
                     <tr>
-                      <td><strong>{{item.path.split('\\').pop()}}</strong></td>
+                      <td><strong>{{item.path.split('\\').pop()}}</strong>@if(item.local){<br><small>Sesión local de Windows</small>}</td>
                       <td><span [class.running]="item.enabled" class="task-status">{{s.target===item.path&&s.active?'En pausa':item.state}}</span></td>
                       <td>{{item.next || '—'}}</td>
                       <td>
@@ -330,6 +330,7 @@
                   } @empty {<tr><td colspan="4">No hay tareas visibles en esta carpeta.</td></tr>}
                   </tbody></table>
                 </div>
+                @if(s.diagnostic){<p role="status">{{s.diagnostic}}</p>}
                 @if (s.error) { <p role="status">{{s.error}}</p> }
                 @else if(taskDetails()) {
                   <div class="ops-head"><strong>Reinicio del servidor · {{s.active?'Pausa registrada':'Activo'}}</strong>

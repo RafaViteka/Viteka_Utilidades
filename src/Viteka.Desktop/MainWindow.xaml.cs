@@ -530,7 +530,7 @@ public partial class MainWindow : Window
             }
             if(command=="restart"){
                 var data=root.GetProperty("payload");
-                Reply(id,await Access.UtilityAsync("restart",JsonSerializer.SerializeToElement(new{
+                Reply(id,await LocalTasks.Run(Access,JsonSerializer.SerializeToElement(new{
                     action=data.GetProperty("action"),revision=data.GetProperty("revision"),dates=data.GetProperty("dates"),station=Environment.MachineName
                 })));return;
             }

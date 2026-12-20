@@ -67,3 +67,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.115 · Preparación de pruebas
 2026-12-20 20:46 UTC · Portal · Detectar el campo user-email del formulario de Atlassian
+
+## 0.18.116 · Preparación de pruebas
+2026-12-20 21:06 UTC · Tareas · Combinar la vista del servicio y la sesión local de Windows para el superadministrador

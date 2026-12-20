@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.116
+
+Tareas · Combinar la vista del servicio y la sesión local de Windows para el superadministrador
+
 # Viteka Conecta 0.18.115
 
 Portal · Detectar el campo user-email del formulario de Atlassian
