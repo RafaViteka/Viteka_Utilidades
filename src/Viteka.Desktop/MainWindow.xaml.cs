@@ -12,8 +12,13 @@ namespace Viteka.Desktop;
 public partial class MainWindow : Window
 {
 
+    private TaskCompletionSource<bool>? portalClosed;
+    private void SelectConecta(object sender,RoutedEventArgs e){Browser.Visibility=Visibility.Visible;PortalHost.Visibility=Visibility.Collapsed;}
+    private void SelectPortal(object sender,RoutedEventArgs e){Browser.Visibility=Visibility.Hidden;PortalHost.Visibility=Visibility.Visible;}
+    private void ClosePortal(object? sender,RoutedEventArgs e){portalClosed?.TrySetResult(true);}
     private async Task ShowPortal(string id, Action opened)
     {
+        if(portalClosed is not null)throw new InvalidOperationException("Cierra el portal abierto antes de elegir otro perfil.");
         var user=await Access.RequireUserAsync();
         var directory=Path.Combine(store.DirectoryPath,"Support",Guid.NewGuid().ToString("N"));
         using var web=new Microsoft.Web.WebView2.Wpf.WebView2();
@@ -32,7 +37,6 @@ public partial class MainWindow : Window
         var fill=new System.Windows.Controls.Button{Content="Rellenar perfil",ToolTip="Volver a completar el campo visible",Template=template,
             Background=new SolidColorBrush(Color.FromRgb(184,227,106)),Foreground=Brushes.DarkSlateGray,Height=34,FontWeight=FontWeights.SemiBold,Padding=new Thickness(14,0,14,0)};
         const string direct="https://viteka-farmacias.atlassian.net/servicedesk/customer/portals";
-        const string alias="https://soporte.viteka.es/";
         var bar=new System.Windows.Controls.WrapPanel{Background=new LinearGradientBrush(Color.FromRgb(5,49,44),Color.FromRgb(7,119,99),0)};
         System.Windows.Controls.DockPanel.SetDock(bar,System.Windows.Controls.Dock.Top);
         var status=new System.Windows.Controls.TextBlock{Text="Iniciando navegador…",Margin=new Thickness(12,6,12,6),Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap};
@@ -41,14 +45,14 @@ public partial class MainWindow : Window
         panel.Children.Add(bar);panel.Children.Add(info);panel.Children.Add(web);
         fill.Margin=new Thickness(5);
 
-        var win=new Window{Owner=this,Title="Viteka · Portal de soporte",Content=panel,Width=Math.Min(1100,SystemParameters.WorkArea.Width),Height=Math.Min(800,SystemParameters.WorkArea.Height),WindowStartupLocation=WindowStartupLocation.CenterOwner};
         var closed=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        win.Closed+=(_,_)=>closed.TrySetResult(true);
+        portalClosed=closed;
+        PortalHost.Content=panel;
+        PortalTabs.Visibility=Visibility.Visible;
+        SelectPortal(this,new RoutedEventArgs());
         fill.IsEnabled=false;
-
-        win.Show();
-        win.Activate();
         opened();
+        System.Windows.Threading.DispatcherTimer? poll=null;
         try{
         var env=await CoreWebView2Environment.CreateAsync(null,directory);
         var options=env.CreateCoreWebView2ControllerOptions();
@@ -73,13 +77,6 @@ public partial class MainWindow : Window
         Tool("↻","Recargar",()=>core.Reload());
         bar.Children.Add(new System.Windows.Controls.TextBlock{Text="Portal de soporte",Foreground=Brushes.White,FontSize=16,FontWeight=FontWeights.SemiBold,Margin=new Thickness(16,0,24,0),VerticalAlignment=VerticalAlignment.Center});
         bar.Children.Add(fill);
-        var routes=new System.Windows.Controls.ContextMenu();
-        void Route(string name,string url){
-            var option=new System.Windows.Controls.MenuItem{Header=name};
-            option.Click+=(_,_)=>core.Navigate(url);routes.Items.Add(option);
-        }
-        Route("Acceso directo a Atlassian",direct);Route("Vía soporte.viteka.es",alias);
-        Tool("•••","Rutas de acceso",()=>routes.IsOpen=true);
         core.DownloadStarting+=(_,args)=>{args.Cancel=true;status.Text="Descarga bloqueada en el portal integrado.";};
         var timer=new Stopwatch();
         string host="";
@@ -110,10 +107,10 @@ public partial class MainWindow : Window
         """;
         bool busyFill=false;
         var completed=new HashSet<string>();
-        var poll=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(650)};
+        poll=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(650)};
         var deadline=DateTime.UtcNow.AddMinutes(3);
         async Task Populate(bool manual){
-            if(busyFill||!win.IsVisible||!fill.IsEnabled)return;
+            if(busyFill||closed.Task.IsCompleted||!fill.IsEnabled)return;
             busyFill=true;
             try{
                 string? kind=JsonSerializer.Deserialize<string>(await core.ExecuteScriptAsync(probe));
@@ -124,7 +121,7 @@ public partial class MainWindow : Window
                 if(!manual&&completed.Contains(kind))return;
                 if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
                 var data=await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="use",id}));
-                if(!win.IsVisible||!fill.IsEnabled)return;
+                if(closed.Task.IsCompleted||!fill.IsEnabled)return;
                 string script=probe.Replace("/*apply*/","if(kind!=="+JsonSerializer.Serialize(kind)+")return '';const value="+data.GetProperty(kind).GetRawText()+
                     ";Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(field,value);for(const type of ['input','change'])field.dispatchEvent(new Event(type,{bubbles:true}));if(field.value!==value)return '';");
                 if(await core.ExecuteScriptAsync(script)!=JsonSerializer.Serialize(kind))return;
@@ -134,22 +131,27 @@ public partial class MainWindow : Window
             }catch{poll.Stop();status.Text="No se pudo completar el perfil. Comprueba los permisos y vuelve a intentarlo.";}
             finally{busyFill=false;}
         }
-        poll.Tick+=async(_,_)=>{if(DateTime.UtcNow>deadline||!win.IsVisible)poll.Stop();else await Populate(false);};
-        win.Closed+=(_,_)=>poll.Stop();
+        poll.Tick+=async(_,_)=>{if(DateTime.UtcNow>deadline||closed.Task.IsCompleted)poll.Stop();else await Populate(false);};
+
         fill.Click+=async(_,_)=>await Populate(true);
         core.NavigationCompleted+=(_,args)=>{
             if(args.WebErrorStatus==CoreWebView2WebErrorStatus.OperationCanceled)return;
             bool ok=args.IsSuccess&&args.HttpStatusCode<400;
-            if(ok&&win.IsVisible&&!completed.Contains("password"))poll.Start();
+            if(ok&&!closed.Task.IsCompleted&&!completed.Contains("password"))poll.Start();
             fill.IsEnabled=ok;
-            status.Text=host+" · "+timer.ElapsedMilliseconds+" ms · "+(ok?"Página cargada":(args.HttpStatusCode>=400?"HTTP "+args.HttpStatusCode:args.WebErrorStatus.ToString())+" · Prueba la otra ruta de acceso.");
+            status.Text=host+" · "+timer.ElapsedMilliseconds+" ms · "+(ok?"Página cargada":(args.HttpStatusCode>=400?"HTTP "+args.HttpStatusCode:args.WebErrorStatus.ToString())+" · Comprueba la conexión y vuelve a intentarlo.");
         };
         if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
-        if(win.IsVisible)core.Navigate(direct);
+        if(!closed.Task.IsCompleted)core.Navigate(direct);
         await closed.Task;
         await core.Profile.ClearBrowsingDataAsync();
         }finally{
-        if(win.IsVisible)win.Close();
+        poll?.Stop();
+        if(portalClosed==closed)portalClosed=null;
+        PortalHost.Content=null;
+        PortalHost.Visibility=Visibility.Collapsed;
+        PortalTabs.Visibility=Visibility.Collapsed;
+        if(!closing)Browser.Visibility=Visibility.Visible;
         web.Dispose();
         try{Directory.Delete(directory,true);}catch(IOException){}catch(UnauthorizedAccessException){}
         }
@@ -178,7 +180,7 @@ public partial class MainWindow : Window
         // Install the monitor work-area hook before maximizing; keep restore/minimize controls available.
         SourceInitialized += (_, _) => WindowState = WindowState.Maximized;
         Loaded += async (_, _) => await InitializeBrowser();
-        Closed += (_, _) => { closing = true; lifetime.Cancel(); maintenance?.Stop(); Browser.Dispose(); shell.Dispose(); updates?.Dispose(); access?.Dispose(); lifetime.Dispose(); };
+        Closed += (_, _) => { closing = true; portalClosed?.TrySetResult(true); lifetime.Cancel(); maintenance?.Stop(); Browser.Dispose(); shell.Dispose(); updates?.Dispose(); access?.Dispose(); lifetime.Dispose(); };
     }
     private async Task InitializeBrowser()
     {
@@ -473,7 +475,7 @@ public partial class MainWindow : Window
             command = root.GetProperty("command").GetString();
             if (command is "auth.state" or "auth.login" or "auth.logout" or "auth.password" or "users.list" or "users.create" or "users.modify" or "users.password" or "utilities.list")
             {
-                if (command is "auth.login" or "auth.logout") { profile = null; profileId = null; }
+                if (command is "auth.login" or "auth.logout") { portalClosed?.TrySetResult(true); profile = null; profileId = null; }
                 var result = await Access.HandleAsync(command, root);
                 if (command.StartsWith("auth.", StringComparison.Ordinal) || command == "users.modify") SynchronizeProfile(result);
                 Reply(id, result); return;

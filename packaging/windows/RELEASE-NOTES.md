@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.117
+
+Portal integrado como pestaña en la ventana de Conecta
+
 # Viteka Conecta 0.18.116
 
 Tareas · Combinar la vista del servicio y la sesión local de Windows para el superadministrador

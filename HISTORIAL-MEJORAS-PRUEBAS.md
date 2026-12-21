@@ -70,3 +70,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.116 · Preparación de pruebas
 2026-12-20 21:06 UTC · Tareas · Combinar la vista del servicio y la sesión local de Windows para el superadministrador
+
+## 0.18.117 · Preparación de pruebas
+2026-12-21 09:43 UTC · Portal integrado como pestaña en la ventana de Conecta
