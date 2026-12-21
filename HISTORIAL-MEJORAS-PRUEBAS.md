@@ -76,3 +76,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.118 · Preparación de pruebas
 2026-12-21 09:50 UTC · Diagnóstico de la tarea de reinicio visible solo desde Windows
+
+## 0.18.119 · Preparación de pruebas
+2026-12-21 18:24 UTC · Portal integrado con navegación lateral permanente

@@ -13,8 +13,12 @@ public partial class MainWindow : Window
 {
 
     private TaskCompletionSource<bool>? portalClosed;
-    private void SelectConecta(object sender,RoutedEventArgs e){Browser.Visibility=Visibility.Visible;PortalHost.Visibility=Visibility.Collapsed;}
-    private void SelectPortal(object sender,RoutedEventArgs e){Browser.Visibility=Visibility.Hidden;PortalHost.Visibility=Visibility.Visible;}
+    private void ApplyPortalLayout(bool show,double sidebar=220){
+        Browser.Width=PageGrid.ActualWidth;
+        NavigationWidth.Width=show?new GridLength(Math.Clamp(sidebar,60,400)):new GridLength(1,GridUnitType.Star);
+        PortalWidth.Width=show?new GridLength(1,GridUnitType.Star):new GridLength(0);
+        PortalHost.Visibility=show?Visibility.Visible:Visibility.Collapsed;
+    }
     private void ClosePortal(object? sender,RoutedEventArgs e){portalClosed?.TrySetResult(true);}
     private async Task ShowPortal(string id, Action opened)
     {
@@ -48,8 +52,7 @@ public partial class MainWindow : Window
         var closed=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         portalClosed=closed;
         PortalHost.Content=panel;
-        PortalTabs.Visibility=Visibility.Visible;
-        SelectPortal(this,new RoutedEventArgs());
+        ApplyPortalLayout(true);
         fill.IsEnabled=false;
         opened();
         System.Windows.Threading.DispatcherTimer? poll=null;
@@ -77,6 +80,7 @@ public partial class MainWindow : Window
         Tool("↻","Recargar",()=>core.Reload());
         bar.Children.Add(new System.Windows.Controls.TextBlock{Text="Portal de soporte",Foreground=Brushes.White,FontSize=16,FontWeight=FontWeights.SemiBold,Margin=new Thickness(16,0,24,0),VerticalAlignment=VerticalAlignment.Center});
         bar.Children.Add(fill);
+        Tool("×","Cerrar portal",()=>ClosePortal(this,new RoutedEventArgs()));
         core.DownloadStarting+=(_,args)=>{args.Cancel=true;status.Text="Descarga bloqueada en el portal integrado.";};
         var timer=new Stopwatch();
         string host="";
@@ -149,9 +153,10 @@ public partial class MainWindow : Window
         poll?.Stop();
         if(portalClosed==closed)portalClosed=null;
         PortalHost.Content=null;
+        if(!closing&&Browser.CoreWebView2 is not null)
+            await Browser.CoreWebView2.ExecuteScriptAsync("window.dispatchEvent(new Event('viteka-portal-closed'))");
         PortalHost.Visibility=Visibility.Collapsed;
-        PortalTabs.Visibility=Visibility.Collapsed;
-        if(!closing)Browser.Visibility=Visibility.Visible;
+        if(!closing)ApplyPortalLayout(false);
         web.Dispose();
         try{Directory.Delete(directory,true);}catch(IOException){}catch(UnauthorizedAccessException){}
         }
@@ -179,6 +184,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => MaximizeButton.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
         // Install the monitor work-area hook before maximizing; keep restore/minimize controls available.
         SourceInitialized += (_, _) => WindowState = WindowState.Maximized;
+        SizeChanged+=(_,_)=>{if(PageGrid.ActualWidth>0)Browser.Width=PageGrid.ActualWidth;};
         Loaded += async (_, _) => await InitializeBrowser();
         Closed += (_, _) => { closing = true; portalClosed?.TrySetResult(true); lifetime.Cancel(); maintenance?.Stop(); Browser.Dispose(); shell.Dispose(); updates?.Dispose(); access?.Dispose(); lifetime.Dispose(); };
     }
@@ -487,6 +493,16 @@ public partial class MainWindow : Window
                 if (actor is null) throw new AccessSessionException();
                 if (command.StartsWith("pharmacy.", StringComparison.Ordinal) && !AccessPolicy.CanManageUsers(actor) || command == "tenencia.schema" && !AccessPolicy.CanConfigure(actor) || command.StartsWith("tenencia.catalog.", StringComparison.Ordinal) && !AccessPolicy.CanConfigureTenencia(actor) || command is "tenencia.state" or "tenencia.query" && !AccessPolicy.CanUse(actor, Viteka.Contracts.UtilityCatalog.TenenciaId,Viteka.Contracts.UtilityCatalog.Items)) throw new AccessDeniedException();
                 Reply(id, await Access.UtilityAsync(command, root.TryGetProperty("payload", out var payload) ? payload : null)); return;
+            }
+            if(command=="portal.view"){
+                if(portalClosed is null){Reply(id,new{available=false});return;}
+                var view=root.GetProperty("payload");
+                string mode=view.GetProperty("mode").GetString()??"";
+                double width=view.TryGetProperty("width",out var w)?w.GetDouble():220;
+                if(mode=="close")ClosePortal(this,new RoutedEventArgs());
+                else if(mode is "show" or "hide")ApplyPortalLayout(mode=="show",width*Browser.ZoomFactor);
+                else throw new ArgumentException();
+                Reply(id,new{available=true});return;
             }
             if(command=="portal.compare"){
                 if(!ProductProfile.IsReview||actor is null||!AccessPolicy.CanConfigure(actor))throw new AccessDeniedException();

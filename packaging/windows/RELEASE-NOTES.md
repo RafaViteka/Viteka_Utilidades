@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.119
+
+Portal integrado con navegación lateral permanente
+
 # Viteka Conecta 0.18.118
 
 Diagnóstico de la tarea de reinicio visible solo desde Windows

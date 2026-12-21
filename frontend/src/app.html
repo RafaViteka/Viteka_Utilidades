@@ -120,6 +120,9 @@
             <v-icon [name]="item.icon" /><span>{{ item.name }}</span>
           </button>
         }
+        @if(portalOpen()){
+          <button [class.active]="portalShown()" aria-label="Portal de soporte" (click)="portalView('show')"><v-icon name="grid"/><span>Portal de soporte</span></button>
+        }
         @if (shortcuts().length) {
           <div class="nav-section" aria-hidden="true"><span>Accesos directos</span></div>
           @for (item of shortcuts(); track item.utility) {

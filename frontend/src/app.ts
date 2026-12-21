@@ -212,6 +212,15 @@ export class AppComponent {
   readonly inSettings = computed(() => SETTINGS_PAGES.includes(this.page()));
   readonly inTenencia = computed(() => this.page() === 'Aplicaciones' && this.selectedUtility() === TENENCIA);
   readonly collapsed = signal(false);
+  readonly portalOpen = signal(false);
+  readonly portalShown = signal(false);
+  async portalView(mode:'show'|'hide'|'close'){
+    const width=document.querySelector('aside')?.getBoundingClientRect().width??220;
+    try{const r=await this.bridge.call<{available:boolean}>('portal.view',{mode,width});
+      if(!r.available||mode==='close')this.portalOpen.set(false);
+      this.portalShown.set(r.available&&mode==='show');
+    }catch{this.portalShown.set(false)}
+  }
   readonly theme = signal('auto');
   readonly systemDark = signal(matchMedia('(prefers-color-scheme: dark)').matches);
   readonly openFavorites = signal(false);
@@ -298,6 +307,7 @@ export class AppComponent {
   private lastWheel = 0;
   private previousFocus: HTMLElement | null = null;
   constructor() {
+    window.addEventListener('viteka-portal-closed',()=>{this.portalOpen.set(false);this.portalShown.set(false)});
     const media = matchMedia('(prefers-color-scheme: dark)');
     const change = () => this.systemDark.set(media.matches);
     media.addEventListener('change', change);
@@ -472,6 +482,7 @@ export class AppComponent {
     return id === TENENCIA ? 'shield' : id === 'scheduled' ? 'clock' : 'grid';
   }
   navigate(item: NavItem) {
+    if(this.portalShown())void this.portalView('hide');
     if (item.utility === TENENCIA) this.openTenencia();
     else if (item.utility) {
       this.go('Aplicaciones');
@@ -611,6 +622,7 @@ export class AppComponent {
     }
   }
   async logout() {
+    if(this.portalOpen())await this.portalView('close');
     try {
       await this.bridge.call('auth.logout');
     } finally {
@@ -926,6 +938,7 @@ export class AppComponent {
   async toggleSidebar() {
     const value = !this.collapsed();
     this.collapsed.set(value);
+    if(this.portalShown())setTimeout(()=>void this.portalView('show'),250);
     try {
       await this.bridge.call('settings.sidebar', { collapsed: value });
     } catch (e) {
@@ -1031,6 +1044,8 @@ export class AppComponent {
       if(action==='open'){
         if(!res?.opened)throw new Error('No se pudo abrir el portal.');
         document.querySelector<HTMLDialogElement>('#accounts')?.close();
+        this.portalOpen.set(true);this.portalShown.set(true);
+        requestAnimationFrame(()=>void this.portalView('show'));
         return;
       }
       if(action==='list'){
