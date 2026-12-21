@@ -73,3 +73,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.117 · Preparación de pruebas
 2026-12-21 09:43 UTC · Portal integrado como pestaña en la ventana de Conecta
+
+## 0.18.118 · Preparación de pruebas
+2026-12-21 09:50 UTC · Diagnóstico de la tarea de reinicio visible solo desde Windows

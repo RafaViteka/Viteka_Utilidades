@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.118
+
+Diagnóstico de la tarea de reinicio visible solo desde Windows
+
 # Viteka Conecta 0.18.117
 
 Portal integrado como pestaña en la ventana de Conecta

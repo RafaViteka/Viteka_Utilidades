@@ -30,6 +30,7 @@ internal static class LocalTasks
         var rows=state["inventory"]!.AsArray();
         var seen=rows.Select(x=>x!["path"]!.GetValue<string>()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         int hidden=0;
+        bool localRestart=false;
         try{
             dynamic folder=Folder();
             foreach(dynamic task in folder.GetTasks(1)){
@@ -38,6 +39,7 @@ internal static class LocalTasks
                     string path=Prefix+name;
                     if(!Visible(name)||!path.Equals((string)task.Path,StringComparison.OrdinalIgnoreCase)||!seen.Add(path))continue;
                     bool enabled=task.Enabled;
+                    if(!CanToggle(name))localRestart=true;
                     string next="",token="";
                     try{
                         DateTime date=task.NextRunTime;
@@ -48,7 +50,8 @@ internal static class LocalTasks
                 }catch(Exception){hidden++;}
             }
         }catch(Exception){hidden++;}
-        if(hidden>0||rows.Count==0)state["diagnostic"]=hidden>0?
+        if(localRestart && state["error"] is not null)state["diagnostic"]="La sesión local encuentra una tarea de reinicio, pero el servicio no ha podido reconocerla. Revisa los permisos del servicio y la configuración de la tarea antes de modificarla.";
+        else if(hidden>0||rows.Count==0)state["diagnostic"]=hidden>0?
             "Windows no permitió consultar todos los detalles. Comprueba los permisos de la carpeta Viteka.":
             "El servicio y la sesión de Windows no encontraron tareas visibles en la carpeta Viteka.";
         return JsonSerializer.SerializeToElement(state);
