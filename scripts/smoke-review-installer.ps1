@@ -58,6 +58,32 @@ try{
  Run -Exe (Join-Path $install 'Cliente/PortalLab/PortalLab.exe') -Arguments @('--check') -Seconds 65
  Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--check-update-notice') -Seconds 30
  Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--check-pause') -Seconds 30
+ # Disposable Windows runner only. Create-only, no triggers, inert action.
+ $scheduler=New-Object -ComObject Schedule.Service
+ $scheduler.Connect()
+ $rootFolder=$scheduler.GetFolder('\')
+ $fixture=$rootFolder.CreateFolder('Viteka',$null)
+ $registered=$false
+ try {
+   $definition=$scheduler.NewTask(0)
+   $definition.RegistrationInfo.Description='Viteka isolated smoke'
+   $definition.Settings.AllowDemandStart=$false
+   $execAction=$definition.Actions.Create(0)
+   $execAction.Path="$env:SystemRoot\System32\whoami.exe"
+   $null=$fixture.RegisterTaskDefinition('Reinicio diario',$definition,2,$null,$null,3,$null)
+   $registered=$true
+   foreach($mode in @('disable','enable')){
+     $entry=$fixture.GetTask('Reinicio diario')
+     $material=$entry.Path+'|'+$entry.Enabled.ToString()+'|'+$entry.Xml
+     $revision='local-'+[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($material)))
+     Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--daily-state',$mode,$revision) -Seconds 30
+     if($fixture.GetTask('Reinicio diario').Enabled -ne ($mode -eq 'enable')){throw "Daily state failed: $mode"}
+   }
+   Write-Output 'PASS: Windows Task Scheduler disabled and re-enabled inert daily task.'
+ } finally {
+   if($registered){$fixture.DeleteTask('Reinicio diario',0)}
+   $rootFolder.DeleteFolder('Viteka',0)
+ }
  $env:VITEKA_UI_SMOKE_REPORT=Join-Path $directory 'review-native.json'
  $env:VITEKA_UI_SMOKE_SCREENSHOT=Join-Path $directory 'review-native.png'
  Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--smoke-ui') -Seconds 100

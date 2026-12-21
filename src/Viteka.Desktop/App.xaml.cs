@@ -11,6 +11,7 @@ public partial class App : Application
         // monitor and assign the normal window only on the regular app path.
         if(e.Args is ["--check-update-notice"]){base.OnStartup(e);UpdateCompanion.CheckNotice();return;}
         if(e.Args is ["--watch-update",var manifest]) { UpdateCompanion.Run(manifest); return; }
+        if(e.Args is ["--daily-state",var mode,var token]){Shutdown(LocalTasks.ChangeDaily(mode,token));return;}
         SmokeTest = e.Args.Contains("--smoke-ui");
         if (e.Args.Contains("--check-webview-runtime"))
         {

@@ -68,7 +68,7 @@ internal sealed class RestartSchedule(PharmacyDatabase db)
                 if(!known&&!privileged)inventory.Add(new{path,token="",enabled=on,state=on?"Habilitada":"Deshabilitada",next=""});
             }
         }
-        object Report(string error)=>new{error,server=Environment.MachineName,inventory};
+        object Report(string error)=>new{error,server=Environment.MachineName,inventory,allowLocalDaily=privileged&&stored==null&&!legacyPause&&!blocked&&tasks.Count==0};
         try{Scan((object)service.GetFolder(@"\Viteka"));}
         catch(Exception e) when(!toggle && (e.HResult==unchecked((int)0x80070002)||e.HResult==unchecked((int)0x80070003)))
         {return Report(@"No existe la carpeta \Viteka en el servidor.");}

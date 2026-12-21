@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.120
+
+Reinicio diario · Pausa y reactivación manual local y portal junto a la barra lateral
+
 # Viteka Conecta 0.18.119
 
 Portal integrado con navegación lateral permanente

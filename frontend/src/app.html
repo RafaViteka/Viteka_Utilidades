@@ -120,9 +120,7 @@
             <v-icon [name]="item.icon" /><span>{{ item.name }}</span>
           </button>
         }
-        @if(portalOpen()){
-          <button [class.active]="portalShown()" aria-label="Portal de soporte" (click)="portalView('show')"><v-icon name="grid"/><span>Portal de soporte</span></button>
-        }
+        <button [class.active]="portalShown()" aria-label="Portal de soporte" (click)="open('support')"><v-icon name="grid"/><span>Portal de soporte</span></button>
         @if (shortcuts().length) {
           <div class="nav-section" aria-hidden="true"><span>Accesos directos</span></div>
           @for (item of shortcuts(); track item.utility) {
@@ -326,7 +324,7 @@
                           <button (click)="taskShortcut()" title="Crear acceso de pausa en el escritorio">Icono de escritorio</button>
                         }
                         @if(user()?.canConfigure && item.token){
-                          <button [disabled]="taskBusy()" (click)="toggleScheduled(item)">{{item.enabled?'Deshabilitar':'Habilitar'}}</button>
+                          <button [disabled]="taskBusy()" (click)="toggleScheduled(item)">{{item.localDaily?(item.enabled?'Pausar':'Reactivar'):(item.enabled?'Deshabilitar':'Habilitar')}}</button>
                         } @else if(s.target!==item.path){Solo consulta}
                       </td>
                     </tr>

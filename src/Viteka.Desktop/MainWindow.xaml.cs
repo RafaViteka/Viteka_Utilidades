@@ -14,7 +14,7 @@ public partial class MainWindow : Window
 
     private TaskCompletionSource<bool>? portalClosed;
     private void ApplyPortalLayout(bool show,double sidebar=220){
-        Browser.Width=PageGrid.ActualWidth;
+
         NavigationWidth.Width=show?new GridLength(Math.Clamp(sidebar,60,400)):new GridLength(1,GridUnitType.Star);
         PortalWidth.Width=show?new GridLength(1,GridUnitType.Star):new GridLength(0);
         PortalHost.Visibility=show?Visibility.Visible:Visibility.Collapsed;
@@ -184,7 +184,7 @@ public partial class MainWindow : Window
         StateChanged += (_, _) => MaximizeButton.Content = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
         // Install the monitor work-area hook before maximizing; keep restore/minimize controls available.
         SourceInitialized += (_, _) => WindowState = WindowState.Maximized;
-        SizeChanged+=(_,_)=>{if(PageGrid.ActualWidth>0)Browser.Width=PageGrid.ActualWidth;};
+
         Loaded += async (_, _) => await InitializeBrowser();
         Closed += (_, _) => { closing = true; portalClosed?.TrySetResult(true); lifetime.Cancel(); maintenance?.Stop(); Browser.Dispose(); shell.Dispose(); updates?.Dispose(); access?.Dispose(); lifetime.Dispose(); };
     }
@@ -309,6 +309,14 @@ public partial class MainWindow : Window
             stage = "login";
             await LoginSmoke("Viteka", "jupiter", "SmokeSuperPassword1");
             var superId = (await Access.RequireUserAsync()).Id;
+            stage="portal-layout";
+            ApplyPortalLayout(true,220);
+            PageGrid.UpdateLayout();
+            if(Math.Abs(Browser.ActualWidth-220)>2||PortalHost.ActualWidth<200||
+                Browser.ActualWidth+PortalHost.ActualWidth>PageGrid.ActualWidth+2)throw new InvalidOperationException("Portal overlap");
+            ApplyPortalLayout(false);
+            PageGrid.UpdateLayout();
+            if(Math.Abs(Browser.ActualWidth-PageGrid.ActualWidth)>2)throw new InvalidOperationException("Home width");
             stage="portal-permissions";
             var testLabel="Demo-"+Guid.NewGuid().ToString("N");
             await Access.UtilityAsync("portal",JsonSerializer.SerializeToElement(new{action="save",id="",label=testLabel,roles=new[]{"SuperAdministrator"},users=Array.Empty<string>(),email="demo@example.invalid",password="demo-only"}));

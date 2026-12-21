@@ -79,3 +79,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.119 · Preparación de pruebas
 2026-12-21 18:24 UTC · Portal integrado con navegación lateral permanente
+
+## 0.18.120 · Preparación de pruebas
+2026-12-21 18:52 UTC · Reinicio diario · Pausa y reactivación manual local y portal junto a la barra lateral

@@ -994,7 +994,7 @@ export class AppComponent {
   }
   async toggleScheduled(item:any){
     if(this.taskBusy()||!item.token)return;
-    const label=item.enabled?'Deshabilitar':'Habilitar';
+    const label=item.localDaily?(item.enabled?'Pausar hasta reactivación manual':'Reactivar'):(item.enabled?'Deshabilitar':'Habilitar');
     if(!confirm(label+' '+item.path+' en '+this.schedule().server+'? '+(item.enabled?'No detiene una ejecución en curso.':'Windows puede ejecutar tareas pendientes.')))return;
     this.taskBusy.set(true);
     try{
@@ -1058,6 +1058,7 @@ export class AppComponent {
   }
   async open(id: string) {
     if(id==='support'){
+      if(this.portalOpen()){await this.portalView('show');return;}
       this.dialog.set(null);
       if(this.page()!=='Inicio')this.go('Inicio');
       this.availableAccounts.set([]);this.resetAccount();this.portalMessage.set('Consultando cuentas…');
