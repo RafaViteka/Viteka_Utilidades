@@ -68,6 +68,9 @@ try{
    $definition=$scheduler.NewTask(0)
    $definition.RegistrationInfo.Description='Viteka isolated smoke'
    $definition.Settings.AllowDemandStart=$false
+   $daily=$definition.Triggers.Create(2)
+   $daily.DaysInterval=1
+   $daily.StartBoundary=(Get-Date).AddDays(1).ToString('yyyy-MM-ddT02:00:00')
    $execAction=$definition.Actions.Create(0)
    $execAction.Path="$env:SystemRoot\System32\whoami.exe"
    $null=$fixture.RegisterTaskDefinition('Reinicio diario',$definition,2,$null,$null,3,$null)
@@ -79,6 +82,18 @@ try{
      Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--daily-state',$mode,$revision) -Seconds 30
      if($fixture.GetTask('Reinicio diario').Enabled -ne ($mode -eq 'enable')){throw "Daily state failed: $mode"}
    }
+   foreach($choice in @('24h',(Get-Date).AddDays(7).ToString('yyyy-MM-dd'),'04:23','resume')){
+     $entry=$fixture.GetTask('Reinicio diario')
+     $material=$entry.Path+'|'+$entry.Enabled.ToString()+'|'+$entry.Xml
+     $revision='local-'+[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($material)))
+     Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--daily-state','schedule',$revision,$choice) -Seconds 30
+     $first=[datetime]$fixture.GetTask('Reinicio diario').Definition.Triggers.Item(1).StartBoundary
+     if($choice -eq '24h' -and $first -lt (Get-Date).AddHours(24).AddMinutes(-1)){throw 'pause too short'}
+     if($choice -like '????-??-??' -and $first.ToString('yyyy-MM-dd') -ne $choice){throw 'date mismatch'}
+     if($choice -eq '04:23' -and $first.ToString('HH:mm') -ne '04:23'){throw 'time mismatch'}
+     if($choice -eq 'resume' -and $first -gt (Get-Date).AddHours(25)){throw 'resume mismatch'}
+   }
+   Write-Output 'PASS: 24h, calendar date, new time and resume'
    Write-Output 'PASS: Windows Task Scheduler disabled and re-enabled inert daily task.'
  } finally {
    if($registered){$fixture.DeleteTask('Reinicio diario',0)}

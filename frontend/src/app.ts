@@ -970,7 +970,7 @@ export class AppComponent {
     const count=(Date.parse(this.endDay)-Date.parse(this.day))/86400000+1;
     return count>90?[]:Array.from({length:count},(_,i)=>new Date(Date.parse(this.day)+i*86400000).toISOString().slice(0,10));
   }
-  stopTasks(){this.taskDetails.set(false);this.day=this.endDay="";this.taskFeedback.set('');window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
+  stopTasks(){this.editDaily.set(null);this.taskDetails.set(false);this.day=this.endDay="";this.taskFeedback.set('');window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
   async loadTasks(){
     if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('#scheduled[open]'))this.stopTasks();else void this.loadTasks()},15000);
     if(this.taskBusy())return;
@@ -991,6 +991,34 @@ export class AppComponent {
       const r=await this.bridge.call<{created:boolean}>('tasks.shortcut');
       this.taskFeedback.set(r.created?'Acceso disponible en el escritorio. Abre solo la ventana de pausa.':'No se pudo crear el acceso.');
     }catch{this.taskFeedback.set('Comprueba los permisos del escritorio y si ya hay otro acceso con ese nombre.')}
+  }
+  editDaily=signal<any>(null);
+  dailyChoice='24h'; dailyDate=''; dailyTime='';
+  tomorrow(){
+    const d=new Date();d.setDate(d.getDate()+1);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  }
+  manageDaily(item:any){
+    this.dailyTime=item.clock;
+    this.dailyChoice=!item.enabled?'enable':item.clock?'24h':'disable';
+    this.dailyDate=this.tomorrow();
+    this.taskFeedback.set('');
+    this.editDaily.set(item);
+  }
+  async applyDaily(){
+    const item=this.editDaily();
+    if(!item||this.taskBusy())return;
+    const mode=this.dailyChoice;
+    const option=mode==='time'?this.dailyTime:mode==='date'?this.dailyDate:mode;
+    const action=['enable','disable'].includes(mode)?mode:'schedule';
+    this.taskBusy.set(true);
+    try{
+      const r=await this.bridge.call<{saved:boolean}>('restart',{action,revision:item.token,dates:action==='schedule'?[option]:[]});
+      if(!r.saved)throw new Error();
+      this.taskFeedback.set('Cambio verificado en Windows. Consulta la próxima ejecución en la tabla.');
+      this.editDaily.set(null);
+    }catch{this.taskFeedback.set('Windows no confirmó el cambio. Revisa los permisos y vuelve a abrir la tarea.')}
+    finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
   }
   async toggleScheduled(item:any){
     if(this.taskBusy()||!item.token)return;

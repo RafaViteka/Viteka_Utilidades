@@ -751,3 +751,14 @@ dialog.ops .task-row{display:flex;align-items:center;justify-content:space-betwe
 #scheduled .task-status.running{background:#d7f4e3;color:#074834}
 
 #scheduled td button{margin:3px 4px 3px 0}#scheduled td button:not(.primary){border-color:var(--muted)}
+.layout.portal-visible{height:100vh;overflow:hidden}
+.layout.portal-visible .main-area{display:none}
+#scheduled .daily-editor{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:18px 20px;margin:12px 0 16px}
+#scheduled .daily-header,#scheduled .daily-buttons,#scheduled .daily-choices{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#scheduled .daily-header{justify-content:space-between;font-size:17px}
+#scheduled .daily-header span{color:var(--muted);font-size:14px}
+#scheduled .daily-choices{margin:16px 0}
+#scheduled .daily-buttons{justify-content:flex-end;margin-top:16px}
+#scheduled .daily-editor button[aria-pressed=true]{background:linear-gradient(110deg,#06352f,#08695e);color:white;border-color:transparent}
+#scheduled .daily-editor input{background:var(--surface);color:var(--ink);border:1px solid var(--muted);border-radius:9px;padding:8px;margin:0 6px}
+#scheduled .daily-editor label{display:flex;align-items:center;flex-wrap:wrap;gap:6px}

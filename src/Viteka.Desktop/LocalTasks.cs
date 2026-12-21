@@ -6,7 +6,7 @@ using Viteka.Core;
 
 namespace Viteka.Desktop;
 
-internal static class LocalTasks
+internal static partial class LocalTasks
 {
     private const string Prefix=@"\Viteka\";
     private static dynamic Folder(){
@@ -37,13 +37,14 @@ internal static class LocalTasks
         current.Enabled=desired;
         if((bool)folder.GetTask(name).Enabled!=desired)throw new InvalidOperationException();
     }
-    internal static int ChangeDaily(string mode,string token){
+    internal static int ChangeDaily(string mode,string token,string option=""){
         try{
-            if(mode is not ("enable" or "disable"))return 1;
+            if(mode is not ("enable" or "disable" or "schedule"))return 1;
             dynamic folder=Folder();
             foreach(dynamic item in folder.GetTasks(1))
                 if(string.Equals((string)item.Name,"Viteka - Reactivar reinicio",StringComparison.OrdinalIgnoreCase))return 1;
-            SetChecked((object)folder,Daily,token,mode=="enable");
+            if(mode=="schedule")ScheduleDaily((object)folder,token,option);
+            else SetChecked((object)folder,Daily,token,mode=="enable");
             return 0;
         }catch{return 1;}
     }
@@ -67,7 +68,7 @@ internal static class LocalTasks
                     if(!Visible(name)||!path.Equals((string)task.Path,StringComparison.OrdinalIgnoreCase)||!seen.Add(path))continue;
                     bool enabled=task.Enabled;
                     if(!CanToggle(name))localRestart=true;
-                    string next="",token="";
+                    string next="",token="",clock="",first="";
                     bool localDaily=name==Daily&&available;
                     try{
                         if(CanToggle(name)||localDaily)token=Revision(path,(string)task.Xml,enabled);
@@ -78,12 +79,17 @@ internal static class LocalTasks
                         if(enabled&&date>DateTime.Now)next=date.ToString("dd/MM/yyyy HH:mm");
 
                     }catch(Exception){hidden++;}
-                    rows.Add(JsonSerializer.SerializeToNode(new{path,enabled,token,next,localDaily,local=true,state=enabled?"Habilitada":"Deshabilitada"}));
+                    if(localDaily)try{
+                        DateTime start=Boundary((object)task.Definition);
+                        clock=start.ToString("HH:mm");
+                        first=start.ToString("yyyy-MM-dd");
+                    }catch(Exception){ /* Manual toggle remains available. */ }
+                    rows.Add(JsonSerializer.SerializeToNode(new{path,enabled,token,next,clock,first,localDaily,local=true,state=enabled?"Habilitada":"Deshabilitada"}));
                 }catch(Exception){hidden++;}
             }
         }catch(Exception){hidden++;}
         if(manual){
-            state["error"]="Pausa local hasta que pulses Reactivar. Las pausas por fecha requieren que el servicio tenga acceso a la tarea.";
+            state.Remove("error");
             state.Remove("diagnostic");
         }else if(localRestart && state["error"] is not null)state["diagnostic"]="La sesión local encuentra una tarea de reinicio, pero el servicio no ha podido reconocerla. Revisa los permisos del servicio y la configuración de la tarea antes de modificarla.";
         else if(hidden>0||rows.Count==0)state["diagnostic"]=hidden>0?
@@ -100,12 +106,15 @@ internal static class LocalTasks
             if(action!="state"||!client.IsLocalServer||!AccessPolicy.CanConfigure(await client.RequireUserAsync()))return result;
             return await Task.Run(()=>Merge(result));
         }
-        if(!client.IsLocalServer||action is not ("enable" or "disable")||!AccessPolicy.CanConfigure(await client.RequireUserAsync()))throw new AccessDeniedException();
+        if(!client.IsLocalServer||action is not ("enable" or "disable" or "schedule")||!AccessPolicy.CanConfigure(await client.RequireUserAsync()))throw new AccessDeniedException();
         dynamic folder=Folder();
         foreach(dynamic task in folder.GetTasks(1)){
             string name=task.Name;
             string path=Prefix+name;
             if((!CanToggle(name)&&name!=Daily)||!path.Equals((string)task.Path,StringComparison.OrdinalIgnoreCase))continue;
+            bool scheduling=action=="schedule";
+            if(scheduling&&name!=Daily)continue;
+            string option=scheduling?request.GetProperty("dates")[0].GetString()??"":"";
             bool desired=action=="enable";
             if((bool)task.Enabled==desired||Revision(path,(string)task.Xml,(bool)task.Enabled)!=token)continue;
             if(name==Daily){
@@ -117,15 +126,19 @@ internal static class LocalTasks
             }));
             await Record("pending");
             try{
-                try{SetChecked((object)folder,name,token!,desired);}
+                try{
+                    if(scheduling)ScheduleDaily((object)folder,token!,option);
+                    else SetChecked((object)folder,name,token!,desired);
+                }
                 catch(Exception ex) when(name==Daily&&ex.HResult==unchecked((int)0x80070005)){
                     var start=new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=true,Verb="runas"};
                     start.ArgumentList.Add("--daily-state");
                     start.ArgumentList.Add(action!);
                     start.ArgumentList.Add(token!);
+                    if(scheduling)start.ArgumentList.Add(option);
                     using var helper=System.Diagnostics.Process.Start(start)??throw new InvalidOperationException();
                     await helper.WaitForExitAsync();
-                    if(helper.ExitCode!=0||(bool)folder.GetTask(name).Enabled!=desired)throw new InvalidOperationException();
+                    if(helper.ExitCode!=0||(bool)folder.GetTask(name).Enabled!=(desired||scheduling))throw new InvalidOperationException();
                 }
             }catch{await Record("error");throw;}
             await Record("ok");

@@ -344,7 +344,7 @@ internal static class AccessHost
         });
         app.MapPost("/access/activity",(HttpContext context,JsonElement request)=>{
             var actor=Agent(context).RequireUser();var action=request.GetProperty("action").GetString()??"";
-            if(action is "task.local.enable" or "task.local.disable"){
+            if(action is "task.local.enable" or "task.local.disable" or "task.local.schedule"){
                 if(!AccessPolicy.CanConfigure(actor)||context.Connection.RemoteIpAddress is not {} address||!System.Net.IPAddress.IsLoopback(address))throw new AccessDeniedException();
                 string taskPath=request.GetProperty("path").GetString()??"";
                 string resultCode=request.GetProperty("status").GetString()??"";

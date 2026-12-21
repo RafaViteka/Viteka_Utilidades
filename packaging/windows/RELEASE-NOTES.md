@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.121
+
+Reinicio diario · Pausa 24 h, por fecha y cambio de hora. Portal con márgenes y preferencias de cookies
+
 # Viteka Conecta 0.18.120
 
 Reinicio diario · Pausa y reactivación manual local y portal junto a la barra lateral

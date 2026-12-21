@@ -26,7 +26,9 @@ public partial class MainWindow : Window
         var user=await Access.RequireUserAsync();
         var directory=Path.Combine(store.DirectoryPath,"Support",Guid.NewGuid().ToString("N"));
         using var web=new Microsoft.Web.WebView2.Wpf.WebView2();
-        var panel=new System.Windows.Controls.DockPanel();
+        var panel=new System.Windows.Controls.DockPanel{Margin=new Thickness(18,16,18,16)};
+        web.Margin=new Thickness(0,10,0,0);
+        var consent=new PortalConsent(store.DirectoryPath,$"{user.Id}:{id}");
         var template=(System.Windows.Controls.ControlTemplate)System.Windows.Markup.XamlReader.Parse("""
         <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button">
           <Border x:Name="body" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" CornerRadius="9" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
@@ -42,11 +44,13 @@ public partial class MainWindow : Window
             Background=new SolidColorBrush(Color.FromRgb(184,227,106)),Foreground=Brushes.DarkSlateGray,Height=34,FontWeight=FontWeights.SemiBold,Padding=new Thickness(14,0,14,0)};
         const string direct="https://viteka-farmacias.atlassian.net/servicedesk/customer/portals";
         var bar=new System.Windows.Controls.WrapPanel{Background=new LinearGradientBrush(Color.FromRgb(5,49,44),Color.FromRgb(7,119,99),0)};
-        System.Windows.Controls.DockPanel.SetDock(bar,System.Windows.Controls.Dock.Top);
+        var tools=new System.Windows.Controls.Border{Background=bar.Background,CornerRadius=new CornerRadius(14,14,0,0),Padding=new Thickness(10,6,10,2),Child=bar};
+        bar.Background=Brushes.Transparent;
+        System.Windows.Controls.DockPanel.SetDock(tools,System.Windows.Controls.Dock.Top);
         var status=new System.Windows.Controls.TextBlock{Text="Iniciando navegador…",Margin=new Thickness(12,6,12,6),Foreground=Brushes.White,TextWrapping=TextWrapping.Wrap};
         var info=new System.Windows.Controls.Border{Background=new SolidColorBrush(Color.FromRgb(5,49,44)),Child=status};
         System.Windows.Controls.DockPanel.SetDock(info,System.Windows.Controls.Dock.Top);
-        panel.Children.Add(bar);panel.Children.Add(info);panel.Children.Add(web);
+        info.CornerRadius=new CornerRadius(0,0,14,14);info.Padding=new Thickness(4,0,4,3);panel.Children.Add(tools);panel.Children.Add(info);panel.Children.Add(web);
         fill.Margin=new Thickness(5);
 
         var closed=new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -62,6 +66,7 @@ public partial class MainWindow : Window
         options.IsInPrivateModeEnabled=true;
         await web.EnsureCoreWebView2Async(env,options);
         var core=web.CoreWebView2;
+        consent.Restore(core.CookieManager);
         core.Settings.IsWebMessageEnabled=false;
         core.Settings.AreHostObjectsAllowed=false;
         core.Settings.IsPasswordAutosaveEnabled=false;
@@ -143,11 +148,13 @@ public partial class MainWindow : Window
             bool ok=args.IsSuccess&&args.HttpStatusCode<400;
             if(ok&&!closed.Task.IsCompleted&&!completed.Contains("password"))poll.Start();
             fill.IsEnabled=ok;
-            status.Text=host+" · "+timer.ElapsedMilliseconds+" ms · "+(ok?"Página cargada":(args.HttpStatusCode>=400?"HTTP "+args.HttpStatusCode:args.WebErrorStatus.ToString())+" · Comprueba la conexión y vuelve a intentarlo.");
+            status.Text=host+" · "+(ok?"Conectado":(args.HttpStatusCode>=400?"HTTP "+args.HttpStatusCode:args.WebErrorStatus.ToString())+" · Comprueba la conexión y vuelve a intentarlo.");
         };
         if((await Access.RequireUserAsync()).Id!=user.Id)throw new AccessDeniedException();
         if(!closed.Task.IsCompleted)core.Navigate(direct);
-        await closed.Task;
+        while(await Task.WhenAny(closed.Task,Task.Delay(5000))!=closed.Task)
+            await consent.Save(core.CookieManager);
+        await consent.Save(core.CookieManager);
         await core.Profile.ClearBrowsingDataAsync();
         }finally{
         poll?.Stop();
@@ -310,6 +317,21 @@ public partial class MainWindow : Window
             await LoginSmoke("Viteka", "jupiter", "SmokeSuperPassword1");
             var superId = (await Access.RequireUserAsync()).Id;
             stage="portal-layout";
+            stage="portal-consent";
+            var jar=Browser.CoreWebView2.CookieManager;
+            const string site="https://viteka-farmacias.atlassian.net/";
+            var prefs=new PortalConsent(store.DirectoryPath,"smoke");
+            foreach(string key in new[]{"atl-cookie-consent","fake-login"}){
+                var example=jar.CreateCookie(key,"test","viteka-farmacias.atlassian.net","/");
+                example.IsSecure=true;
+                example.Expires=DateTime.UtcNow.AddDays(1);
+                jar.AddOrUpdateCookie(example);
+            }
+            await prefs.Save(jar);
+            foreach(var cookie in await jar.GetCookiesAsync(site))jar.DeleteCookie(cookie);
+            prefs.Restore(jar);
+            var recovered=await jar.GetCookiesAsync(site);
+            if(!recovered.Any(c=>c.Name=="atl-cookie-consent")||recovered.Any(c=>c.Name=="fake-login"))throw new InvalidOperationException("Consent isolation");
             ApplyPortalLayout(true,220);
             PageGrid.UpdateLayout();
             if(Math.Abs(Browser.ActualWidth-220)>2||PortalHost.ActualWidth<200||

@@ -12,6 +12,7 @@ public partial class App : Application
         if(e.Args is ["--check-update-notice"]){base.OnStartup(e);UpdateCompanion.CheckNotice();return;}
         if(e.Args is ["--watch-update",var manifest]) { UpdateCompanion.Run(manifest); return; }
         if(e.Args is ["--daily-state",var mode,var token]){Shutdown(LocalTasks.ChangeDaily(mode,token));return;}
+        if(e.Args is ["--daily-state","schedule",var revision,var option]){Shutdown(LocalTasks.ChangeDaily("schedule",revision,option));return;}
         SmokeTest = e.Args.Contains("--smoke-ui");
         if (e.Args.Contains("--check-webview-runtime"))
         {
