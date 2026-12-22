@@ -336,7 +336,7 @@
                     <tr>
                       <td><strong>{{item.path.split('\\').pop()}}</strong>@if(item.local){<br><small>Sesión local de Windows</small>}</td>
                       <td><span [class.running]="item.enabled" class="task-status">{{s.target===item.path&&s.active?'En pausa':item.state}}</span></td>
-                      <td>{{item.next || '—'}}</td>
+                      <td>{{item.next || '—'}} @if(item.skipped?.length){<br><small>{{item.skipped.length}} días sin reinicio</small>}</td>
                       <td>
                         @if(s.target===item.path && !s.error){
                           <button class="primary" (click)="taskDetails.set(!taskDetails())">{{taskDetails()?'Ocultar':s.active?'Reactivar':'Pausar'}}</button>
@@ -360,7 +360,7 @@
                     @if(!daily.clock){<p>{{daily.reason || 'Windows no ha confirmado un horario diario compatible.'}} Solo está disponible el control manual.</p>}
                     @if(daily.clock){
                       <div class="daily-choices">
-                        @for(c of [['24h','24 horas'],['48h','48 horas'],['72h','72 horas'],['date','Hasta fecha'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
+                        @for(c of [['24h','24 horas'],['48h','48 horas'],['72h','72 horas'],['date','Hasta fecha'],['calendar','Calendario'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
                           <button [disabled]="!daily.enabled && c[0]==='disable'" [attr.aria-pressed]="dailyChoice===c[0]" (click)="dailyChoice=c[0]">{{c[1]}}</button>
                         }
                       </div>
@@ -368,7 +368,39 @@
                     @if(!daily.enabled && daily.clock){
                       <p>{{dailyChoice==='time'?'La pausa indefinida seguirá activa al guardar la hora.':'Windows habilitará la tarea con la nueva fecha de inicio. No se reiniciará ahora.'}}</p>
                     }
+                    @if(daily.skipped?.length && dailyChoice!=='time' && dailyChoice!=='disable'){
+                      <p>Hay {{daily.skipped.length}} fechas sin reinicio. Al confirmar se sustituirá la programación de pausas anterior.</p>
+                    }
                     @switch(dailyChoice){
+                      @case('calendar'){
+                        <div class="restart-calendar">
+                          <section>
+                            <div class="daily-header">
+                              <button aria-label="Mes anterior" (click)="shiftMonth(-1)">‹</button>
+                              <strong>{{monthTitle()}}</strong>
+                              <button aria-label="Mes siguiente" (click)="shiftMonth(1)">›</button>
+                            </div>
+                            <div class="month-grid">
+                              @for(weekday of ['L','M','X','J','V','S','D'];track weekday){<b>{{weekday}}</b>}
+                              @for(d of calendarDays();track d.key){
+                                @if(d.number<1){<span></span>}@else{
+                                  <button [attr.aria-label]="'Omitir reinicio '+d.key" [attr.aria-pressed]="skipped.includes(d.key)" [disabled]="d.blocked || (skipped.length>=90 && !skipped.includes(d.key))" (click)="selectSkip(d.key)">{{d.number}}</button>
+                                }
+                              }
+                            </div>
+                          </section>
+                          <section>
+                            <strong>Días sin reinicio · {{skipped.length}}</strong>
+                            <p>Marca hasta 90 días. El resto mantiene el horario de las {{daily.clock}}.</p>
+                            @if(tooManyPeriods()){<p role="alert">Agrupa las fechas en 47 períodos como máximo.</p>}
+                            <div class="skip-list">
+                              @for(key of skipped;track key){<button [attr.aria-label]="'Quitar '+key" (click)="selectSkip(key)">{{key.split('-').reverse().join('/')}} ×</button>}
+                            </div>
+                            @if(skipped.length){<p>Próximo reinicio previsto</p><strong>{{calendarNext()}}</strong>}
+                            @else{<p>Para eliminar todas las pausas, selecciona «Retomar horario».</p>}
+                          </section>
+                        </div>
+                      }
                       @case('48h'){<p>Se omitirán los reinicios durante 48 horas.</p>}
                       @case('72h'){<p>Se omitirán los reinicios durante 72 horas.</p>}
                       @case('24h'){<p>Se omitirán los reinicios de las próximas 24 horas. Después se retomará el horario habitual de las {{daily.clock}}.</p>}
@@ -379,7 +411,7 @@
                       @default{<p>Se suspenderá el reinicio hasta que pulses Reactivar. Una ejecución en curso continuará.</p>}
                     }
                     <div class="daily-buttons"><button (click)="editDaily.set(null)">Cancelar</button>
-                    <button class="primary" [disabled]="taskBusy()||(dailyChoice==='date' && dailyDate<tomorrow())||(dailyChoice==='time'&&!dailyTime)" (click)="applyDaily()">{{dailyChoice==='time'?'Guardar hora':dailyChoice==='enable'||dailyChoice==='resume'?'Confirmar reactivación':'Confirmar pausa'}}</button></div>
+                    <button class="primary" [disabled]="taskBusy()||(dailyChoice==='calendar'&&(!skipped.length||skipped.length>90||tooManyPeriods()))||(dailyChoice==='date' && dailyDate<tomorrow())||(dailyChoice==='time'&&!dailyTime)" (click)="applyDaily()">{{dailyChoice==='calendar'?'Guardar calendario':dailyChoice==='time'?'Guardar hora':dailyChoice==='enable'||dailyChoice==='resume'?'Confirmar reactivación':'Confirmar pausa'}}</button></div>
                   </section>
                 }
                 @if(s.diagnostic){<p role="status">{{s.diagnostic}}</p>}

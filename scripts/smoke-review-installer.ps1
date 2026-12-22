@@ -96,6 +96,28 @@ try{
      if($choice -eq '04:23' -and $first.ToString('HH:mm') -ne '04:23'){throw 'time mismatch'}
      if($choice -eq 'resume' -and $first -gt (Get-Date).AddHours(25)){throw 'resume mismatch'}
    }
+   $today=(Get-Date).Date
+   $days='days='+$today.AddDays(3).ToString('yyyy-MM-dd')+','+$today.AddDays(4).ToString('yyyy-MM-dd')+','+$today.AddDays(7).ToString('yyyy-MM-dd')
+   foreach($choice in @($days,'05:14','resume')){
+     $entry=$fixture.GetTask('Reinicio diario')
+     $material=$entry.Path+'|'+$entry.Enabled.ToString()+'|'+$entry.Xml
+     $revision='local-'+[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($material)))
+     Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--daily-state','schedule',$revision,$choice) -Seconds 30
+     $triggers=$fixture.GetTask('Reinicio diario').Definition.Triggers
+     if($choice -eq 'resume'){if($triggers.Count -ne 1){throw 'Calendar reset failed'};continue}
+     if($triggers.Count -ne 3){throw 'Unexpected range count'}
+     foreach($n in 1..9){
+       $day=$today.AddDays($n)
+       $hits=0
+       foreach($idx in 1..3){
+         $part=$triggers.Item($idx)
+         if($choice -eq '05:14' -and ([datetime]$part.StartBoundary).ToString('HH:mm') -ne '05:14'){throw 'Time mismatch'}
+         if(([datetime]$part.StartBoundary).Date -le $day -and (!$part.EndBoundary -or [datetime]$part.EndBoundary -gt $day)){$hits++}
+       }
+       if($hits -ne [int]($n -notin @(3,4,7))){throw "Calendar mismatch $n"}
+     }
+   }
+   Write-Output 'PASS: Windows calendar exclusions, intervening dates, time change and reset'
    Write-Output 'PASS: 24h, calendar date, new time and resume'
    Write-Output 'PASS: Windows Task Scheduler disabled and re-enabled inert daily task.'
  } finally {

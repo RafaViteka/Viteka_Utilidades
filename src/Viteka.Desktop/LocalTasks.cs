@@ -69,6 +69,7 @@ internal static partial class LocalTasks
                     bool enabled=task.Enabled;
                     if(!CanToggle(name))localRestart=true;
                     string next="",token="",clock="",first="",reason="";
+                    string[] skipped=[];
                     bool localDaily=name==Daily&&available;
                     try{
                         if(CanToggle(name)||localDaily)token=Revision(path,(string)task.Xml,enabled);
@@ -80,12 +81,14 @@ internal static partial class LocalTasks
 
                     }catch(Exception){hidden++;}
                     if(localDaily)try{
-                        DateTime start=Boundary((object)task.Definition);
+                        var calendar=ReadCalendar((object)task.Definition);
+                        DateTime start=calendar.First;
+                        skipped=calendar.Skipped;
                         clock=start.ToString("HH:mm");
                         first=start.ToString("yyyy-MM-dd");
                     }catch(System.IO.InvalidDataException ex){reason=ex.Message;}
                     catch(Exception ex){reason=$"Windows no pudo leer el horario (0x{ex.HResult:X8}).";}
-                    rows.Add(JsonSerializer.SerializeToNode(new{path,enabled,token,next,clock,first,reason,localDaily,local=true,state=enabled?"Habilitada":"Deshabilitada"}));
+                    rows.Add(JsonSerializer.SerializeToNode(new{path,enabled,token,next,skipped,clock,first,reason,localDaily,local=true,state=enabled?"Habilitada":"Deshabilitada"}));
                 }catch(Exception){hidden++;}
             }
         }catch(Exception){hidden++;}

@@ -776,3 +776,15 @@ dialog.ops .task-row{display:flex;align-items:center;justify-content:space-betwe
 .notice-box p{border-top:1px solid #ffffff30;padding:10px 0}
 .notice-box button{color:#043731;background:#b9e36a;padding:6px;border-radius:8px}
 .notice-box button:first-child{float:right}
+.restart-calendar{display:grid;grid-template-columns:minmax(280px,1fr) 1fr;gap:24px;padding:12px 0}
+.restart-calendar .daily-header strong{text-transform:capitalize}
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;margin-top:8px}
+.month-grid b{font-size:12px;color:var(--muted);padding:4px}
+#scheduled .month-grid button{padding:7px 2px;min-width:0;font-variant-numeric:tabular-nums}
+#scheduled .month-grid button[aria-pressed=true]{background:#b9e36a;color:#06352f;font-weight:700;border-color:#427641}
+.restart-calendar section+section{padding:18px;border-radius:14px;background:var(--surface)}
+.skip-list{display:flex;flex-wrap:wrap;gap:4px;max-height:112px;overflow:auto}
+#scheduled .skip-list button{background:var(--card);padding:5px 8px}
+@media(max-width:780px){.restart-calendar{grid-template-columns:1fr}}
+#scheduled .daily-choices{gap:6px}
+#scheduled .daily-choices button{margin:0;padding:8px 10px}

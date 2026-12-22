@@ -1024,7 +1024,38 @@ export class AppComponent {
     const d=new Date();d.setDate(d.getDate()+1);
     return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   }
+  month=new Date();
+  skipped:string[]=[];
+  dateKey(d:Date){
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  }
+  shiftMonth(step:number){this.month=new Date(this.month.getFullYear(),this.month.getMonth()+step,1)}
+  monthTitle(){return this.month.toLocaleDateString('es-ES',{month:'long',year:'numeric'})}
+  calendarDays(){
+    const now=new Date(),last=new Date(now);
+    last.setFullYear(last.getFullYear()+2);
+    const y=this.month.getFullYear(),m=this.month.getMonth();
+    const offset=(new Date(y,m,1).getDay()+6)%7;
+    return Array.from({length:offset+new Date(y,m+1,0).getDate()},(_,i)=>{
+      const date=new Date(y,m,i-offset+1),key=this.dateKey(date);
+      return {key,number:i-offset+1,blocked:new Date(key+'T'+this.editDaily()?.clock).getTime()<=now.getTime()+60000||key>this.dateKey(last)};
+    });
+  }
+  selectSkip(key:string){
+    this.skipped=this.skipped.includes(key)?this.skipped.filter(k=>k!==key):[...this.skipped,key].sort();
+  }
+  tooManyPeriods(){
+    return this.skipped.filter((k,i)=>!i||Date.parse(k)-Date.parse(this.skipped[i-1])!==86400000).length>47;
+  }
+  calendarNext(){
+    const now=new Date(),d=new Date(this.dateKey(now)+'T'+this.editDaily()?.clock);
+    if(d.getTime()<=now.getTime()+60000)d.setDate(d.getDate()+1);
+    while(this.skipped.includes(this.dateKey(d)))d.setDate(d.getDate()+1);
+    return d.toLocaleString('es-ES',{day:'2-digit',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
   manageDaily(item:any){
+    this.month=new Date();
+    this.skipped=[...(item.skipped??[])];
     this.dailyTime=item.clock;
     this.dailyChoice=item.clock?(item.enabled?'24h':'time'):item.enabled?'disable':'enable';
     this.dailyDate=this.tomorrow();
@@ -1035,13 +1066,13 @@ export class AppComponent {
     const item=this.editDaily();
     if(!item||this.taskBusy())return;
     const mode=this.dailyChoice;
-    const option=mode==='time'?this.dailyTime:mode==='date'?this.dailyDate:mode;
+    const option=mode==='calendar'?'days='+this.skipped.join(','):mode==='time'?this.dailyTime:mode==='date'?this.dailyDate:mode;
     const action=['enable','disable'].includes(mode)?mode:'schedule';
     this.taskBusy.set(true);
     try{
       const r=await this.bridge.call<{saved:boolean}>('restart',{action,revision:item.token,dates:action==='schedule'?[option]:[]});
       if(!r.saved)throw new Error();
-      this.addAlert('Reinicio diario · '+(mode==='date'?'Reanudar el '+option:mode==='time'?'Nueva hora '+option:mode.endsWith('h')?'Pausa de '+mode:mode==='disable'?'Pausa indefinida':'Horario reactivado'));
+      this.addAlert('Reinicio diario · '+(mode==='calendar'?'Días excluidos · '+this.skipped.length:mode==='date'?'Reanudar el '+option:mode==='time'?'Nueva hora '+option:mode.endsWith('h')?'Pausa de '+mode:mode==='disable'?'Pausa indefinida':'Horario reactivado'));
       this.taskFeedback.set('Cambio verificado en Windows. Consulta la próxima ejecución en la tabla.');
       this.editDaily.set(null);
     }catch{this.taskFeedback.set('Windows no confirmó el cambio. Revisa los permisos y vuelve a abrir la tarea.')}

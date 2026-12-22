@@ -92,3 +92,6 @@ Corrección de la búsqueda de actualizaciones y del historial cuando las primer
 
 ## 0.18.123 · Preparación de pruebas
 2026-12-22 21:27 UTC · Reinicio diario · Editar la hora sin reactivar, pausas de 24, 48 y 72 horas y diagnóstico de Windows
+
+## 0.18.124 · Preparación de pruebas
+2026-12-22 22:20 UTC · Calendario de reinicio · Excluir días consecutivos o alternos, consultar el próximo reinicio y recuperar el horario diario

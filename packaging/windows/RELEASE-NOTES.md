@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.124
+
+Calendario de reinicio · Excluir días consecutivos o alternos, consultar el próximo reinicio y recuperar el horario diario
+
 # Viteka Conecta 0.18.123
 
 Reinicio diario · Editar la hora sin reactivar, pausas de 24, 48 y 72 horas y diagnóstico de Windows
