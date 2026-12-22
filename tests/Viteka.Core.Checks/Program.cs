@@ -199,6 +199,15 @@ try
         ? new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(previewJson) }
         : new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new ByteArrayContent(installerBody) }));
     var updater = new PreviewUpdater(updateHttp);
+    Check("Update and history find the installer after 30 PC-only releases",()=>{
+        var firstPage=JsonSerializer.Serialize(Enumerable.Repeat(new {draft=false,tag_name="review-v0.19.0-pc-"+new string('b',32)},30));
+        using var paged=new HttpClient(new DownloadStub(request=>new HttpResponseMessage(System.Net.HttpStatusCode.OK){
+            Content=new StringContent(request.RequestUri!.Query.EndsWith("&page=1",StringComparison.Ordinal)?firstPage:previewJson)
+        }));
+        var channel=new PreviewUpdater(paged);
+        Require(channel.FindAsync(new Version(0,5,0)).GetAwaiter().GetResult()?.Version==new Version(0,6,0));
+        Require(channel.GetHistoryAsync().GetAwaiter().GetResult().Single().Version=="0.6.0");
+    });
     PreviewUpdate? offer = null;
     Check("Review updates are offered only to the exact test PC and never to the normal channel",()=>{
         var id=new string('a',32);var other=new string('b',32);var tag="review-v0.19.0-pc-"+id;

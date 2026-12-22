@@ -27,27 +27,37 @@ public sealed class PreviewUpdater(HttpClient http, string? reviewDeviceId = nul
         }
         return Regex.IsMatch(tag,@"^v(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})\.(0|[1-9][0-9]{0,8})(-preview\.[1-9][0-9]{0,5})?$",RegexOptions.NonBacktracking) && Version.TryParse(tag[1..].Split('-')[0],out version!);
     }
+    private async IAsyncEnumerable<JsonElement> Releases([System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken ct)
+    {
+        // Only request subsequent pages from the fixed GitHub API endpoint.
+        for(int page=1;page<=10;page++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases?per_page=30&page={page}");
+            request.Headers.UserAgent.ParseAdd("Viteka-Utilidades/0.6");
+            request.Headers.Accept.ParseAdd("application/vnd.github+json");
+            request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+            using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            response.EnsureSuccessStatusCode();
+            using var source = await response.Content.ReadAsStreamAsync(ct);
+            using var buffer = new MemoryStream();
+            var block = new byte[8192]; int count;
+            while ((count = await source.ReadAsync(block, ct)) > 0)
+            {
+                if (buffer.Length + count > 1_048_576) throw new InvalidDataException("Respuesta de versiones demasiado grande.");
+                await buffer.WriteAsync(block.AsMemory(0, count), ct);
+            }
+            using var document = JsonDocument.Parse(buffer.ToArray());
+            if (document.RootElement.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Canal de versiones inválido.");
+            foreach(var entry in document.RootElement.EnumerateArray())yield return entry;
+            if(document.RootElement.GetArrayLength()<30)yield break;
+        }
+    }
+
     public async Task<PreviewUpdate?> FindAsync(Version installed, CancellationToken ct = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases?per_page=30");
-        request.Headers.UserAgent.ParseAdd("Viteka-Utilidades/0.6");
-        request.Headers.Accept.ParseAdd("application/vnd.github+json");
-        request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-        using var source = await response.Content.ReadAsStreamAsync(ct);
-        using var buffer = new MemoryStream();
-        var block = new byte[8192]; int count;
-        while ((count = await source.ReadAsync(block, ct)) > 0)
-        {
-            if (buffer.Length + count > 1_048_576) throw new InvalidDataException("Respuesta de versiones demasiado grande.");
-            await buffer.WriteAsync(block.AsMemory(0, count), ct);
-        }
-        using var document = JsonDocument.Parse(buffer.ToArray());
-        if (document.RootElement.ValueKind != JsonValueKind.Array) throw new InvalidDataException("Canal de versiones inválido.");
         PreviewUpdate? best = null;
         var current = new Version(installed.Major, installed.Minor, Math.Max(0, installed.Build));
-        foreach (var release in document.RootElement.EnumerateArray())
+        await foreach (var release in Releases(ct))
         {
             if (release.ValueKind != JsonValueKind.Object || !release.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False) continue;
             var tag = Text(release, "tag_name");
@@ -72,29 +82,14 @@ public sealed class PreviewUpdater(HttpClient http, string? reviewDeviceId = nul
 
     public async Task<PublishedUpdate[]> GetHistoryAsync(CancellationToken ct = default)
     {
-        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases?per_page=30");
-        request.Headers.UserAgent.ParseAdd("Viteka-Utilidades/0.12");
-        request.Headers.Accept.ParseAdd("application/vnd.github+json");
-        request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
-        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        response.EnsureSuccessStatusCode();
-        using var source = await response.Content.ReadAsStreamAsync(ct);
-        using var buffer = new MemoryStream();
-        var block = new byte[8192]; int count;
-        while ((count = await source.ReadAsync(block, ct)) > 0)
-        {
-            if (buffer.Length + count > 1_048_576) throw new InvalidDataException("Respuesta de versiones demasiado grande.");
-            await buffer.WriteAsync(block.AsMemory(0, count), ct);
-        }
-        using var document = JsonDocument.Parse(buffer.ToArray());
-        if (document.RootElement.ValueKind != JsonValueKind.Array) throw new InvalidDataException();
         var items = new List<PublishedUpdate>();
-        foreach (var release in document.RootElement.EnumerateArray().Take(30))
+        await foreach (var release in Releases(ct))
         {
             if (release.ValueKind != JsonValueKind.Object || !release.TryGetProperty("draft", out var draft) || draft.ValueKind != JsonValueKind.False) continue;
             var tag = Text(release, "tag_name");
             if (!TryVersion(tag, out var version)) continue;
 
+            if(items.Count>=30)break;
             var notes = Text(release, "body") ?? "Sin notas de publicación.";
             var title = Text(release, "name") ?? tag!;
             var published = DateTimeOffset.TryParse(Text(release, "published_at"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var at) ? (DateTimeOffset?)at : null;
