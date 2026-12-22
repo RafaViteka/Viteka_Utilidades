@@ -11,6 +11,8 @@ import {
   NixFarmaState,
   NixFarmaResponse,
 } from './bridge';
+import { AuditComponent } from './settings/audit';
+import { EditActionsComponent } from './edit-actions';
 import { IconComponent } from './icon';
 import { PharmacySettingsComponent } from './settings/pharmacy';
 import { TenenciaComponent } from './apps/tenencia/tenencia';
@@ -32,7 +34,7 @@ const SETTINGS_PAGES: Page[] = ['Configuración', 'Mi cuenta', 'Usuarios', 'Util
 @Component({
   selector: 'viteka-app',
   standalone: true,
-  imports: [IconComponent, FormsModule, PharmacySettingsComponent, TenenciaComponent],
+  imports: [IconComponent, FormsModule, PharmacySettingsComponent, TenenciaComponent, AuditComponent, EditActionsComponent],
   templateUrl: './app.html',
 })
 export class AppComponent {
@@ -40,6 +42,23 @@ export class AppComponent {
   readonly user = this.bridge.user;
   readonly page = signal<Page>('Inicio');
   readonly version = signal('');
+  readonly reviewMode = signal(false);
+  readonly displayVersion = computed(() => this.formatVersion(this.version()));
+  formatVersion(v?: string | null) {
+    const m = v?.match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return v || '';
+    const base = m[1]+'.'+m[2].padStart(2,'0');
+    return this.reviewMode() ? base+'.'+m[3].padStart(3,'0') : base;
+  }
+  readonly reviewDeviceId = signal('');
+  async copyReviewId() {
+    try {
+      await this.bridge.call('review.copyId');
+      this.notify('Identificador del PC copiado.');
+    } catch (e) {
+      this.error.set(this.message(e));
+    }
+  }
   readonly loading = signal(true);
   readonly error = signal('');
   readonly busy = signal(false);
@@ -60,7 +79,10 @@ export class AppComponent {
   );
   readonly hasTenencia = computed(() => this.utilities().some((u) => u.id === TENENCIA));
   readonly favorites = signal<string[]>([]);
-  readonly favoriteUtilities = computed(() => this.utilities().filter((u) => this.favorites().includes(u.id)));
+  readonly appCards = computed<Utility[]>(() => this.user()?.canManageUsers
+    ? [...this.utilities(), {id:'scheduled',name:'Tareas programadas',description:'Consulta el horario y gestiona las pausas del reinicio del servidor.'}]
+    : this.utilities());
+  readonly favoriteUtilities = computed(() => this.appCards().filter((u) => this.favorites().includes(u.id)));
   readonly tenenciaSummary = signal<TenenciaSummary | null>(null);
   readonly ready = signal(false);
   readonly updatePrompt = signal(false);
@@ -74,7 +96,7 @@ export class AppComponent {
     ...(this.user()?.canManageUsers
       ? [
           { label: 'Usuarios', page: 'Usuarios' as Page },
-          { label: 'Utilidades', page: 'Utilidades' as Page },
+          { label: 'Acceso a aplicaciones', page: 'Utilidades' as Page },
           { label: 'Auditoría', page: 'Auditoría' as Page },
         ]
       : []),
@@ -145,7 +167,7 @@ export class AppComponent {
     });
     if (u.canConfigure)
       list.push({
-        label: 'Conexión a NixFarma',
+        label: 'Conexión a Nixfarma',
         hint: 'Solo Viteka',
         icon: 'leaf',
         run: () => {
@@ -180,6 +202,8 @@ export class AppComponent {
   });
   readonly paletteActive = computed(() => Math.min(this.paletteIndex(), Math.max(this.paletteResults().length - 1, 0)));
   readonly settingDialog = signal<'password' | 'appearance' | 'startup' | 'connection' | 'pharmacy' | null>(null);
+  readonly reduceMotion = signal(this.read<boolean>('appearance.reduceMotion') === true);
+  readonly draftReduceMotion = signal(false);
   readonly draftTheme = signal('auto');
   readonly draftStart = signal(false);
   readonly selectedUtility = signal<string | null>(null);
@@ -188,6 +212,15 @@ export class AppComponent {
   readonly inSettings = computed(() => SETTINGS_PAGES.includes(this.page()));
   readonly inTenencia = computed(() => this.page() === 'Aplicaciones' && this.selectedUtility() === TENENCIA);
   readonly collapsed = signal(false);
+  readonly portalOpen = signal(false);
+  readonly portalShown = signal(false);
+  async portalView(mode:'show'|'hide'|'close'){
+    const width=document.querySelector('aside')?.getBoundingClientRect().width??220;
+    try{const r=await this.bridge.call<{available:boolean}>('portal.view',{mode,width});
+      if(!r.available||mode==='close')this.portalOpen.set(false);
+      this.portalShown.set(r.available&&mode==='show');
+    }catch{this.portalShown.set(false)}
+  }
   readonly theme = signal('auto');
   readonly systemDark = signal(matchMedia('(prefers-color-scheme: dark)').matches);
   readonly openFavorites = signal(false);
@@ -200,6 +233,7 @@ export class AppComponent {
   readonly users = signal<UserView[]>([]);
   readonly remoteReady = signal(true);
   readonly permissionCatalog = signal<Utility[]>([]);
+  readonly capabilityCatalog = signal<Utility[]>([]);
   readonly dialog = signal<'ticket' | 'remote' | null>(null);
   readonly toast = signal('');
   readonly historyOpen = signal(false);
@@ -232,6 +266,26 @@ export class AppComponent {
   readonly nixMessage = signal('');
   readonly nixResult = signal<NixFarmaResponse | null>(null);
   readonly oracleCodeLabel = computed(() => (this.nixResult()?.oracleCode ?? 0).toString().padStart(5, '0'));
+  readonly showSecret = signal(false);
+  readonly loginFailed = signal(false);
+  private readonly motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
+  replayLogin(screen: HTMLElement) {
+    if (this.busy() || this.reduceMotion() || this.motionPreference.matches) return;
+    this.showSecret.set(false);
+    this.loginFailed.set(false);
+    screen.classList.add('reset-motion');
+    void screen.offsetWidth;
+    screen.classList.remove('reset-motion');
+  }
+  loginLight(event: PointerEvent) {
+    if (this.reduceMotion() || this.motionPreference.matches || event.pointerType === 'touch') return;
+    const target = event.currentTarget as HTMLElement;
+    const x = event.clientX / window.innerWidth;
+    const y = event.clientY / window.innerHeight;
+    target.style.setProperty('--beam', (20 + 60 * x).toFixed(1) + '%');
+    target.style.setProperty('--halo-x', ((x - 0.5) * 38).toFixed(1) + '%');
+    target.style.setProperty('--halo-y', ((y - 0.5) * 30).toFixed(1) + '%');
+  }
   loginName = '';
   loginPassword = '';
   currentPassword = '';
@@ -244,6 +298,7 @@ export class AppComponent {
   editPassword = '';
   editRepeat = '';
   editUtilityIds: string[] = [];
+  editPermissionIds: string[] = [];
   resetId = '';
   resetName = '';
   resetPassword = '';
@@ -252,6 +307,7 @@ export class AppComponent {
   private lastWheel = 0;
   private previousFocus: HTMLElement | null = null;
   constructor() {
+    window.addEventListener('viteka-portal-closed',()=>{this.portalOpen.set(false);this.portalShown.set(false)});
     const media = matchMedia('(prefers-color-scheme: dark)');
     const change = () => this.systemDark.set(media.matches);
     media.addEventListener('change', change);
@@ -272,6 +328,9 @@ export class AppComponent {
       document.removeEventListener('wheel', wheel);
       clearTimeout(this.toastTimer);
       clearInterval(sessionTimer);
+    });
+    effect(() => {
+      document.documentElement.classList.toggle('still', this.reduceMotion());
     });
     effect(() => {
       const dark = this.theme() === 'dark' || (this.theme() === 'auto' && this.systemDark());
@@ -360,15 +419,24 @@ export class AppComponent {
       if (sessionStorage.getItem(this.promptKey(state.version)) === '1') return;
       this.updatePrompt.set(true);
     });
-    effect(() => {
-      // Recuerda la última pantalla por usuario para volver a ella al abrir.
-      const u = this.user(),
-        page = this.page(),
-        utility = this.selectedUtility();
-      if (u && this.ready()) this.store('last.' + u.id, { page, utility });
-    });
     this.tenenciaSummary.set(this.read<TenenciaSummary>('tenencia.summary'));
     void this.initialize();
+  }
+  readonly phaseLabels: Record<string, string> = {
+    preparing: 'Preparando actualización',
+    downloading: 'Descargando paquete',
+    verifying: 'Verificando integridad',
+    handoff: 'Preparando instalación y permiso de Windows',
+    installing: 'Instalando; Viteka volverá a abrirse en Inicio',
+    cancelled: 'Actualización cancelada',
+    failed: 'No se pudo completar la actualización',
+  };
+  async cancelUpdate() {
+    try {
+      await this.bridge.call('update.cancel');
+    } catch (e) {
+      this.error.set(this.message(e));
+    }
   }
   private promptKey(version: string) {
     return 'viteka.update-prompt.' + this.user()?.id + '.' + version;
@@ -411,9 +479,10 @@ export class AppComponent {
     this.go('Actualizaciones');
   }
   utilityIcon(id: string) {
-    return id === TENENCIA ? 'shield' : 'grid';
+    return id === TENENCIA ? 'shield' : id === 'scheduled' ? 'clock' : 'grid';
   }
   navigate(item: NavItem) {
+    if(this.portalShown())void this.portalView('hide');
     if (item.utility === TENENCIA) this.openTenencia();
     else if (item.utility) {
       this.go('Aplicaciones');
@@ -421,7 +490,7 @@ export class AppComponent {
     } else this.go(item.page);
   }
   isActive(item: NavItem) {
-    if (item.utility) return this.inTenencia();
+    if (item.utility) return item.utility===TENENCIA && this.inTenencia();
     if (item.page === 'Configuración') return this.inSettings();
     if (item.page === 'Aplicaciones') return this.page() === 'Aplicaciones' && !this.inTenencia();
     return this.page() === item.page;
@@ -497,6 +566,8 @@ export class AppComponent {
     try {
       const s = await this.bridge.call<AppState>('app.state');
       this.version.set(s.version);
+      this.reviewMode.set(s.reviewMode ?? false);
+      this.reviewDeviceId.set(s.reviewDeviceId ?? '');
       this.theme.set(s.theme || 'auto');
       this.collapsed.set(s.sidebarCollapsed ?? false);
       this.openFavorites.set(s.openFavorites);
@@ -524,15 +595,14 @@ export class AppComponent {
     if (this.user()?.canConfigure) await this.loadNixFarma();
     const id = this.user()?.id;
     this.favorites.set(this.read<string[]>('favorites.' + id) ?? []);
-    const last = this.read<{ page: Page; utility: string | null }>('last.' + id);
-    if (this.openFavorites() && this.user()?.role !== 'User') this.page.set('Favoritos');
-    else if (last && this.canGo(last.page)) {
-      this.go(last.page);
-      if (last.utility) this.openUtility(last.utility);
-    }
+    this.selectedUtility.set(null);
+    this.page.set('Inicio');
     this.ready.set(true);
   }
   async login() {
+    if (this.busy()) return;
+    this.showSecret.set(false);
+    this.loginFailed.set(false);
     this.busy.set(true);
     this.error.set('');
     try {
@@ -544,6 +614,7 @@ export class AppComponent {
       this.page.set('Inicio');
       if (!result.user.mustChangePassword) await this.afterLogin();
     } catch (e) {
+      this.loginFailed.set(true);
       this.error.set(this.message(e));
     } finally {
       this.loginPassword = '';
@@ -551,6 +622,7 @@ export class AppComponent {
     }
   }
   async logout() {
+    if(this.portalOpen())await this.portalView('close');
     try {
       await this.bridge.call('auth.logout');
     } finally {
@@ -622,12 +694,13 @@ export class AppComponent {
   }
   async loadUsers() {
     try {
-      const r = await this.bridge.call<{ users: UserView[]; utilities: Utility[]; remoteAccessReady?: boolean }>(
+      const r = await this.bridge.call<{ users: UserView[]; utilities: Utility[]; permissions?: Utility[]; remoteAccessReady?: boolean }>(
         'users.list',
       );
       this.users.set(r.users);
       this.remoteReady.set(r.remoteAccessReady !== false);
       this.permissionCatalog.set(r.utilities);
+      this.capabilityCatalog.set(r.permissions ?? []);
     } catch (e) {
       this.error.set(this.message(e));
     }
@@ -638,6 +711,7 @@ export class AppComponent {
     this.editRole = target?.role ?? 'User';
     this.editActive = target?.active ?? true;
     this.editUtilityIds = [...(target?.utilityIds ?? [])];
+    this.editPermissionIds = [...(target?.permissionIds ?? [])];
     this.editPassword = '';
     this.editRepeat = '';
     this.error.set('');
@@ -647,6 +721,11 @@ export class AppComponent {
     this.editUtilityIds = enabled
       ? [...new Set([...this.editUtilityIds, id])]
       : this.editUtilityIds.filter((x) => x !== id);
+  }
+  togglePermission(id: string, enabled: boolean) {
+    this.editPermissionIds = enabled
+      ? [...new Set([...this.editPermissionIds, id])]
+      : this.editPermissionIds.filter((x) => x !== id);
   }
   async saveUser() {
     if (!this.editId && this.editPassword !== this.editRepeat) {
@@ -663,6 +742,7 @@ export class AppComponent {
           role: this.editRole,
           active: this.editActive,
           utilityIds: this.editUtilityIds,
+          permissionIds: this.editPermissionIds,
         });
         this.user.set(r.user);
       } else
@@ -671,6 +751,7 @@ export class AppComponent {
           role: this.editRole,
           password: this.editPassword,
           utilityIds: this.editUtilityIds,
+          permissionIds: this.editPermissionIds,
         });
       this.editorOpen.set(false);
       await this.loadUsers();
@@ -684,12 +765,26 @@ export class AppComponent {
     }
   }
   hasGrant(target: UserView, id: string) {
-    return target.role !== 'User' || target.utilityIds.includes(id);
+    return target.role === 'SuperAdministrator' || target.utilityIds.includes(id);
   }
-  /** Habilita o retira una utilidad a una cuenta desde Configuración → Utilidades. */
-  async grant(target: UserView, id: string, enabled: boolean) {
-    if (!this.canEdit(target) || target.role !== 'User' || this.busy()) return;
-    const utilityIds = enabled ? [...new Set([...target.utilityIds, id])] : target.utilityIds.filter((x) => x !== id);
+  readonly grantUserId = signal('');
+  readonly grantIds = signal<string[]>([]);
+  readonly grantPermissionIds = signal<string[]>([]);
+  readonly grantTarget = computed(() => this.users().find((u) => u.id === this.grantUserId()) ?? null);
+  selectGrantUser(id: string) {
+    this.grantUserId.set(id);
+    this.grantIds.set([...(this.users().find((u) => u.id === id)?.utilityIds ?? [])]);
+    this.grantPermissionIds.set([...(this.users().find((u) => u.id === id)?.permissionIds ?? [])]);
+  }
+  draftGrant(id: string, enabled: boolean) {
+    this.grantIds.update((ids) => (enabled ? [...new Set([...ids, id])] : ids.filter((x) => x !== id)));
+  }
+  draftPermission(id: string, enabled: boolean) {
+    this.grantPermissionIds.update((ids) => (enabled ? [...new Set([...ids, id])] : ids.filter((x) => x !== id)));
+  }
+  async saveGrants() {
+    const target = this.grantTarget();
+    if (!target || !this.canEdit(target) || target.role === 'SuperAdministrator' || this.busy()) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -698,13 +793,13 @@ export class AppComponent {
         name: target.name,
         role: target.role,
         active: target.active,
-        utilityIds,
+        utilityIds: this.grantIds(),
+        permissionIds: this.grantPermissionIds(),
       });
       this.user.set(r.user);
       await this.loadUsers();
-      this.notify(
-        enabled ? 'Utilidad habilitada para ' + target.name + '.' : 'Utilidad retirada a ' + target.name + '.',
-      );
+      this.selectGrantUser(target.id);
+      this.notify('Acceso a aplicaciones guardado para ' + target.name + '. Se han cerrado sus sesiones anteriores.');
     } catch (e) {
       this.error.set(this.message(e));
     } finally {
@@ -745,6 +840,13 @@ export class AppComponent {
     }
   }
   openUtility(id: string) {
+    if(id==='scheduled' && this.user()?.canManageUsers){
+      setTimeout(()=>{
+        const dialog=document.querySelector<HTMLDialogElement>('#scheduled');
+        if(dialog && !dialog.open){dialog.showModal();void this.loadTasks()}
+      });
+      return;
+    }
     if (id === 'tenencia-obligatoria' && this.utilities().some((u) => u.id === id)) {
       this.selectedUtility.set(id);
       this.error.set('');
@@ -779,6 +881,7 @@ export class AppComponent {
     this.currentPassword = '';
     this.newPassword = '';
     this.repeatPassword = '';
+    this.draftReduceMotion.set(this.reduceMotion());
     this.draftTheme.set(this.theme());
     this.draftStart.set(this.openFavorites());
     this.settingDialog.set(kind);
@@ -795,6 +898,8 @@ export class AppComponent {
         const theme = this.draftTheme();
         await this.bridge.call('settings.theme', { theme });
         this.theme.set(theme);
+        this.reduceMotion.set(this.draftReduceMotion());
+        this.store('appearance.reduceMotion', this.reduceMotion());
       } else {
         const enabled = this.draftStart();
         await this.bridge.call('settings.start', { enabled });
@@ -807,6 +912,10 @@ export class AppComponent {
     } finally {
       this.busy.set(false);
     }
+  }
+  pharmacySaved() {
+    this.closeModals(true);
+    this.notify('Datos de la farmacia guardados.');
   }
   async setStart(e: Event) {
     const enabled = (e.target as HTMLInputElement).checked;
@@ -829,6 +938,7 @@ export class AppComponent {
   async toggleSidebar() {
     const value = !this.collapsed();
     this.collapsed.set(value);
+    if(this.portalShown())setTimeout(()=>void this.portalView('show'),250);
     try {
       await this.bridge.call('settings.sidebar', { collapsed: value });
     } catch (e) {
@@ -845,7 +955,144 @@ export class AppComponent {
       this.notify('No se pudo guardar el zoom.', 'warn');
     }
   }
+  taskDetails=signal(false);
+  schedule=signal<any>(null);
+  taskBusy=signal(false);taskMsg=signal('');
+  mode='night';day='';endDay='';dates:string[]=[];
+  timer?:number;
+  addDay(){this.dates=[...new Set([...this.dates,this.day])].sort()}
+  removeDay(d:string){this.dates=this.dates.filter(x=>x!==d)}
+  planned(){
+    const first=this.schedule()?.first;
+    if(this.mode==='night')return this.schedule()?.nextDay===''?[]:[this.schedule()?.nextDay??first];
+    if(this.mode==='dates')return this.dates;
+    if(this.mode!=='range'||!this.day||this.day<first||this.endDay<this.day)return [];
+    const count=(Date.parse(this.endDay)-Date.parse(this.day))/86400000+1;
+    return count>90?[]:Array.from({length:count},(_,i)=>new Date(Date.parse(this.day)+i*86400000).toISOString().slice(0,10));
+  }
+  stopTasks(){this.editDaily.set(null);this.taskDetails.set(false);this.day=this.endDay="";this.taskFeedback.set('');window.clearInterval(this.timer);this.timer=undefined;this.schedule.set(null);this.dates=[];this.mode='night'}
+  async loadTasks(){
+    if(!this.timer)this.timer=window.setInterval(()=>{if(!document.querySelector('#scheduled[open]'))this.stopTasks();else void this.loadTasks()},15000);
+    if(this.taskBusy())return;
+    this.taskBusy.set(true);
+    try{
+      const data=await this.bridge.call<any>('restart',{action:'state',revision:'',dates:[]});
+      const inFolder=(path:string)=>/^\\Viteka\\[^\\/]+$/i.test(path);
+      data.inventory=(data.inventory??[]).filter((t:any)=>inFolder(t.path));
+      if(data.target && !inFolder(data.target))data.error='El reinicio está fuera de la carpeta Viteka. Actualiza el servidor.';
+      this.schedule.set(data);
+    }
+    catch{this.schedule.set(null);this.taskMsg.set('Servidor sin conexión o incompatible. No se pudo comprobar el estado.')}
+    finally{this.taskBusy.set(false)}
+  }
+  taskFeedback=signal('');
+  async taskShortcut(){
+    try{
+      const r=await this.bridge.call<{created:boolean}>('tasks.shortcut');
+      this.taskFeedback.set(r.created?'Acceso disponible en el escritorio. Abre solo la ventana de pausa.':'No se pudo crear el acceso.');
+    }catch{this.taskFeedback.set('Comprueba los permisos del escritorio y si ya hay otro acceso con ese nombre.')}
+  }
+  editDaily=signal<any>(null);
+  dailyChoice='24h'; dailyDate=''; dailyTime='';
+  tomorrow(){
+    const d=new Date();d.setDate(d.getDate()+1);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+  }
+  manageDaily(item:any){
+    this.dailyTime=item.clock;
+    this.dailyChoice=!item.enabled?'enable':item.clock?'24h':'disable';
+    this.dailyDate=this.tomorrow();
+    this.taskFeedback.set('');
+    this.editDaily.set(item);
+  }
+  async applyDaily(){
+    const item=this.editDaily();
+    if(!item||this.taskBusy())return;
+    const mode=this.dailyChoice;
+    const option=mode==='time'?this.dailyTime:mode==='date'?this.dailyDate:mode;
+    const action=['enable','disable'].includes(mode)?mode:'schedule';
+    this.taskBusy.set(true);
+    try{
+      const r=await this.bridge.call<{saved:boolean}>('restart',{action,revision:item.token,dates:action==='schedule'?[option]:[]});
+      if(!r.saved)throw new Error();
+      this.taskFeedback.set('Cambio verificado en Windows. Consulta la próxima ejecución en la tabla.');
+      this.editDaily.set(null);
+    }catch{this.taskFeedback.set('Windows no confirmó el cambio. Revisa los permisos y vuelve a abrir la tarea.')}
+    finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
+  }
+  async toggleScheduled(item:any){
+    if(this.taskBusy()||!item.token)return;
+    const label=item.localDaily?(item.enabled?'Pausar hasta reactivación manual':'Reactivar'):(item.enabled?'Deshabilitar':'Habilitar');
+    if(!confirm(label+' '+item.path+' en '+this.schedule().server+'? '+(item.enabled?'No detiene una ejecución en curso.':'Windows puede ejecutar tareas pendientes.')))return;
+    this.taskBusy.set(true);
+    try{
+      const r=await this.bridge.call<{saved:boolean}>('restart',{action:item.enabled?'disable':'enable',revision:item.token,dates:[]});
+      this.taskFeedback.set(r.saved?'Estado verificado en Windows.':'No se confirmó el cambio. Actualiza el servidor.');
+    }catch{this.taskFeedback.set('No se pudo confirmar el cambio. Revisa los permisos y el estado de la tarea.')}
+    finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
+  }
+  async changeTask(action:string){
+    const s=this.schedule(),dates=action==='pause'?this.planned():[];
+    if(!confirm(s.server+' · '+(action==='resume'?'Reactivar el horario':action==='forever'?'Pausar indefinidamente':'Pausar '+dates.join(', '))))return;
+    this.taskBusy.set(true);
+    try{await this.bridge.call('restart',{action,revision:s.revision,dates});this.taskFeedback.set(action==='resume'?'Pausa cancelada. Se ha recuperado el horario sin reiniciar el equipo.':'Pausa confirmada.')}
+    catch(e){this.taskFeedback.set(this.message(e))}
+    finally{this.taskBusy.set(false);if(this.timer)await this.loadTasks()}
+  }
+  availableAccounts=signal<any[]>([]);
+  portalMessage=signal('');
+  portalRoles=[{id:'User',name:'Usuarios'},{id:'Administrator',name:'Administradores'},{id:'SuperAdministrator',name:'Superadministradores'}];
+  account={id:'',label:'',email:'',password:'',roles:[] as string[],users:[] as string[]};
+  editingProfile=signal(false);
+  async comparePortal(){
+    try{
+      const response=await this.bridge.call<{opened:boolean}>('portal.compare');
+      if(!response.opened)throw new Error();
+      this.portalMessage.set('Comparación abierta en una ventana independiente.');
+    }catch{this.portalMessage.set('No se pudo abrir la comparación. Comprueba el instalador de pruebas.')}
+  }
+  beginProfiles(){
+    this.resetAccount();this.availableAccounts.set([]);this.users.set([]);
+    this.portalMessage.set('Consultando perfiles…');void this.loadUsers();void this.portalAction('list');
+  }
+  grants(a:{roles:string[],users:string[]}){
+    return [...this.portalRoles.filter(r=>a.roles.includes(r.id)).map(r=>r.name),
+      ...a.users.map(id=>this.users().find(u=>u.id===id)?.name||'Usuario no disponible')].join(' · ');
+  }
+  resetAccount(){this.editingProfile.set(false);this.account={id:'',label:'',email:'',password:'',roles:[],users:[]}}
+  editAccount(a:any){this.resetAccount();this.editingProfile.set(true);this.account={...this.account,id:a.id,label:a.label,users:[...a.users],roles:[...a.roles]}}
+  toggleGrant(list:string[],id:string){if(list.includes(id))list.splice(list.indexOf(id),1);else list.push(id)}
+  async portalAction(action:string,id=''){
+    if(action==='delete'&&!confirm('¿Eliminar esta cuenta de Conecta?'))return;
+    try{
+      if(action==='open')this.portalMessage.set('Abriendo el portal…');
+      const payload=action==='save'?{...this.account,action}:{action,id};
+      this.account.password='';
+      const res=await this.bridge.call<any>('portal',payload);
+      if(action==='open'){
+        if(!res?.opened)throw new Error('No se pudo abrir el portal.');
+        document.querySelector<HTMLDialogElement>('#accounts')?.close();
+        this.portalOpen.set(true);this.portalShown.set(true);
+        requestAnimationFrame(()=>void this.portalView('show'));
+        return;
+      }
+      if(action==='list'){
+        this.availableAccounts.set(res.accounts);
+        this.portalMessage.set(this.page()==='Configuración'
+          ? (res.accounts.some((a:any)=>a.manage)?'Perfiles disponibles':'Crea el primer perfil para esta aplicación.')
+          : (res.accounts.some((a:any)=>a.allowed)?'Elige un perfil. El correo y la contraseña se rellenarán en cada paso del acceso.':'No tienes perfiles asignados. Consulta con el titular.'));
+      }else{this.resetAccount();await this.portalAction('list')}
+    }catch(e){this.portalMessage.set(this.message(e))}
+  }
   async open(id: string) {
+    if(id==='support'){
+      if(this.portalOpen()){await this.portalView('show');return;}
+      this.dialog.set(null);
+      if(this.page()!=='Inicio')this.go('Inicio');
+      this.availableAccounts.set([]);this.resetAccount();this.portalMessage.set('Consultando cuentas…');
+      setTimeout(()=>document.querySelector<HTMLDialogElement>('#accounts')?.showModal());
+      await this.portalAction('list');return;
+    }
     try {
       const r = await this.bridge.call<{ opened: boolean }>('resource.open', { id });
       if (id === 'anydesk' && !r.opened) {
@@ -889,6 +1136,8 @@ export class AppComponent {
   }
   async install() {
     this.updating.set(true);
+    this.error.set('');
+    this.updateMessage.set('');
     this.bridge.progress.set(null);
     try {
       const r = await this.bridge.call<{ cancelled?: boolean }>('update.install');
@@ -970,6 +1219,10 @@ export class AppComponent {
             ? 'Conexión guardada. Pulsa Probar conexión para verificarla.'
             : 'Se ha eliminado la conexión guardada en el servidor.',
         );
+      }
+      if (action === 'configure' && r.state?.configured && !r.busy) {
+        if (this.settingDialog() === 'connection') this.closeModals(true);
+        this.notify('Conexión guardada.');
       }
     } catch (e) {
       this.nixMessage.set(this.message(e));

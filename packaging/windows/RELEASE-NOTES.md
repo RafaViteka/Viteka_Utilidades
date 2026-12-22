@@ -1,10 +1,90 @@
-Tenencia con caducidades, exportación con logo y listado editable.
+# Viteka Conecta 0.18.121
 
-- Iconos y números centrados en las tablas de Tenencia.
-- Viteka guarda la última consulta en el servidor e indica su fecha y hora; al entrar se ve sin volver a consultar NixFarma.
-- Exportar a Excel, CSV o PDF con el logo de Viteka: resumen de grupos, correctos, con falta y unidades que faltan, ordenado por faltas. Los archivos se guardan con la ventana «Guardar como».
-- Caducidad de la ficha junto a cada artículo con existencias: verde con más de 6 meses, amarillo si caduca en 6 meses o menos, rojo si está caducado y gris sin fecha.
-- En grupos con más de 10 artículos se muestran los que tienen existencias y los de compra o venta más reciente hasta completar 10, con «Ver todos». Nunca se oculta un artículo con existencias.
-- Superadministrador: «Editar listado» para añadir, editar o borrar grupos (código, mínimo, nombre y nota) y añadir artículos por código nacional, por descripción o por agrupación homogénea. Importación y exportación masiva de códigos en Excel o CSV y opción de restaurar el listado original.
-- Inicio pasa a ser una página de información con «Acceso rápido a consultas»; la estrella añade la utilidad como acceso directo en la barra lateral.
-- Configuración → Utilidades: administradores y superadministrador habilitan las utilidades de cada usuario.
+Reinicio diario · Pausa 24 h, por fecha y cambio de hora. Portal con márgenes y preferencias de cookies
+
+# Viteka Conecta 0.18.120
+
+Reinicio diario · Pausa y reactivación manual local y portal junto a la barra lateral
+
+# Viteka Conecta 0.18.119
+
+Portal integrado con navegación lateral permanente
+
+# Viteka Conecta 0.18.118
+
+Diagnóstico de la tarea de reinicio visible solo desde Windows
+
+# Viteka Conecta 0.18.117
+
+Portal integrado como pestaña en la ventana de Conecta
+
+# Viteka Conecta 0.18.116
+
+Tareas · Combinar la vista del servicio y la sesión local de Windows para el superadministrador
+
+# Viteka Conecta 0.18.115
+
+Portal · Detectar el campo user-email del formulario de Atlassian
+
+# Viteka Conecta 0.18.114
+
+Aviso final de actualización en primer plano hasta pulsar Cerrar
+
+# Viteka Conecta 0.18.113
+
+Tareas · Tabla de acciones y ventana independiente de pausa desde el escritorio
+
+# Viteka Conecta 0.18.112
+
+Portal · Barra compacta y rellenado del perfil por pasos
+
+# Viteka Conecta 0.18.111
+
+Comparación de WebView2 y CefSharp sin credenciales en el PC de pruebas
+
+# Viteka Conecta 0.18.110
+
+Acceso directo a Atlassian, ruta alternativa y diagnóstico de navegación
+
+# Viteka Conecta 0.18.109
+
+Acceso de escritorio al flujo de pausa y reactivación de la v5
+
+# Viteka Conecta 0.18.108
+
+Tareas de Viteka · Filtro, habilitación, auditoría y acceso desde el escritorio
+
+# Viteka Conecta 0.18.107
+
+Portal de soporte · Mostrar la ventana antes de inicializar WebView2 y confirmar la apertura
+
+# Viteka Conecta 0.18.106
+
+Perfiles del portal en Configuración y selección de acceso en Inicio
+
+# Viteka Conecta 0.18.105
+
+Tarjeta de tareas, favoritos y detección de reinicios en subcarpetas
+
+# Viteka Conecta 0.18.104
+
+Portal de soporte · Navegador integrado y cuentas por usuario o rol
+
+# Viteka Conecta 0.18.103
+
+Tareas programadas · Pausas del reinicio con auditoría y permisos
+
+# Viteka Conecta 0.18.102
+
+Ficha ampliada, numeración por edición y animación de acceso
+
+# Viteka Conecta 0.18.101
+
+- Ficha del artículo con stock, PVP y caducidad destacados.
+- Indicadores de estado con texto y color según los datos disponibles.
+
+# Viteka Conecta 0.18.28
+
+- Corregidos los colores del panel de documentación y los botones de Cotejo.
+- Mayor contraste en los dos temas para estados, acciones, controles desactivados y foco.
+- Entrada del login más visible, con opción de repetirla. Se respetan los ajustes de movimiento de Windows y de la aplicación.

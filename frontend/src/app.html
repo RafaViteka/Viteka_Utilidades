@@ -1,29 +1,35 @@
 @if (loading()) {
   <div class="auth-shell"><p>Preparando tu espacio de trabajo…</p></div>
 } @else if (!user()) {
-  <div class="auth-shell">
-    <section class="auth-card">
+  <div class="auth-shell login-screen" #screen (pointermove)="loginLight($event)" (window:blur)="showSecret.set(false)">
+    <section class="auth-card" [class.login-failed]="loginFailed()">
       <img class="auth-brand" src="logotipo.png" alt="Viteka" />
       <div class="eyebrow">UTILIDADES PARA TU FARMACIA</div>
       <h1>Iniciar sesión</h1>
-      <p>Accede con tu cuenta de Viteka Utilidades.</p>
+      @if (reviewMode()) {
+        <p class="chip">PC de pruebas · Instalación independiente</p>
+      }
+      <p>Accede con tu cuenta de Viteka Conecta.</p>
       <form (ngSubmit)="login()" class="account-form">
-        <label
-          >Usuario<input
-            name="loginName"
-            [(ngModel)]="loginName"
-            autocomplete="username"
-            maxlength="64"
-            required /></label
-        ><label
-          >Contraseña<input
-            name="loginPassword"
-            [(ngModel)]="loginPassword"
-            type="password"
-            autocomplete="current-password"
-            maxlength="128"
-            required
-        /></label>
+        <label>Usuario
+          <span class="login-field">
+            <input name="loginName" [(ngModel)]="loginName" autocomplete="username" maxlength="64" required />
+          </span>
+        </label>
+        <div class="secret-field">
+          <label for="loginSecret">Contraseña</label>
+          <div class="login-field">
+            <input id="loginSecret" name="loginPassword" [(ngModel)]="loginPassword"
+              [type]="showSecret() ? 'text' : 'password'" autocomplete="current-password" maxlength="128" required />
+            <button type="button" class="secret-eye" [attr.aria-label]="showSecret() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+              [disabled]="busy()" (click)="showSecret.set(!showSecret())">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                <path class="slash" [class.visible-secret]="showSecret()" d="M3 3L21 21"/>
+              </svg>
+            </button>
+          </div>
+        </div>
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
@@ -34,7 +40,15 @@
       @if (!bridge.native) {
         <p class="connection-help">El acceso con contraseña está disponible en la aplicación Windows.</p>
       }
-      <small class="auth-version">Viteka Utilidades · {{ version() }}</small>
+      <div class="auth-version login-meta">
+        <span>Viteka Conecta · {{ displayVersion() }}</span>
+        @if (reduceMotion()) {
+          <span>Movimiento reducido en este puesto</span>
+        } @else {
+          <button type="button" class="login-replay" (click)="replayLogin(screen)">↻ Repetir animación</button>
+          <span class="system-motion">Movimiento reducido en Windows</span>
+        }
+      </div>
     </section>
   </div>
 } @else if (user()?.mustChangePassword) {
@@ -75,13 +89,12 @@
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <button class="primary" type="submit" [disabled]="busy()">Guardar contraseña</button
-        ><button class="text-button" type="button" (click)="logout()" [disabled]="busy()">Cerrar sesión</button>
+        <viteka-edit-actions [busy]="busy()" (cancel)="logout()" />
       </form>
     </section>
   </div>
 } @else {
-  <div class="layout" [class.collapsed]="collapsed()" [attr.data-ready]="ready()">
+  <div class="layout" [class.portal-visible]="portalShown()" [class.collapsed]="collapsed()" [attr.data-ready]="ready()">
     <aside>
       <div class="menu-heading">
         <span>NAVEGACIÓN</span
@@ -107,6 +120,7 @@
             <v-icon [name]="item.icon" /><span>{{ item.name }}</span>
           </button>
         }
+        <button [class.active]="portalShown()" aria-label="Portal de soporte" (click)="open('support')"><v-icon name="grid"/><span>Portal de soporte</span></button>
         @if (shortcuts().length) {
           <div class="nav-section" aria-hidden="true"><span>Accesos directos</span></div>
           @for (item of shortcuts(); track item.utility) {
@@ -135,11 +149,11 @@
         <button
           class="update-badge"
           (click)="go('Actualizaciones')"
-          [attr.title]="'Viteka ' + update()?.version + ' disponible'"
+          [attr.title]="'Viteka ' + formatVersion(update()?.version) + ' disponible'"
           aria-label="Actualización disponible"
         >
           <v-icon name="download" /><span
-            ><strong>Actualización</strong><small>Versión {{ update()?.version }}</small></span
+            ><strong>Actualización</strong><small>Versión {{ formatVersion(update()?.version) }}</small></span
           >
         </button>
       }
@@ -184,6 +198,7 @@
                 <div class="portal-icon"><v-icon name="user" /></div>
                 <span>ASISTENCIA</span>
               </div>
+
               <h2>Portal de soporte</h2>
               <p>Crea una solicitud, consulta nuestras respuestas y sigue su evolución.</p>
               <div class="priority-actions">
@@ -228,7 +243,7 @@
                     class="favorite-toggle"
                     [class.on]="isFavorite(app.id)"
                     [attr.aria-pressed]="isFavorite(app.id)"
-                    aria-label="Favorito"
+                    [attr.aria-label]="app.id==='scheduled'?'Favorito de tareas programadas':'Favorito'" 
                     [title]="isFavorite(app.id) ? 'Quitar de la barra lateral' : 'Añadir a la barra lateral'"
                     (click)="toggleFavorite(app.id, $event)"
                   >
@@ -266,6 +281,18 @@
             <span>¿Prefieres escribirnos?</span><button (click)="copy('support-email')">Copiar correo de soporte</button
             ><button (click)="copy('info-email')">Copiar correo de información</button>
           </div>
+          <dialog id="accounts" class="ops profiles" aria-label="Elegir perfil" #accounts>
+            <button class="dismiss" (click)="accounts.close()">Cerrar</button>
+            <h2>Portal de soporte</h2>
+            <p role="status">{{portalMessage()}}</p>
+            @for(a of availableAccounts();track a.id){
+              @if(a.allowed){
+                <div class="profile-row"><strong>{{a.label}}</strong>
+                  <button class="primary" (click)="portalAction('open',a.id)">Entrar</button>
+                </div>
+              }
+            }
+          </dialog>
         } @else {
           @if (!inTenencia()) {
             <div class="page-head">
@@ -275,6 +302,87 @@
               <h1>{{ title() }}</h1>
               <p>{{ subtitle() }}</p>
             </div>
+          }
+          @if (user()?.canManageUsers) {
+            <dialog id="scheduled" aria-label="Tareas programadas" #tasks class="ops" (close)="stopTasks()">
+              <button style="float:right" (click)="tasks.close()">Cerrar</button>
+              <h2>Tareas programadas</h2>
+              @if (schedule(); as s) {
+                <p>Servidor · {{s.server}} &nbsp; / &nbsp; Carpeta Viteka</p>
+                <div class="task-scroll">
+                  <table aria-label="Tareas de Viteka"><thead><tr>
+                    <th>Tarea</th><th>Estado</th><th>Próxima ejecución</th><th>Acciones</th>
+                  </tr></thead><tbody>
+                  @for(item of s.inventory;track item.path){
+                    <tr>
+                      <td><strong>{{item.path.split('\\').pop()}}</strong>@if(item.local){<br><small>Sesión local de Windows</small>}</td>
+                      <td><span [class.running]="item.enabled" class="task-status">{{s.target===item.path&&s.active?'En pausa':item.state}}</span></td>
+                      <td>{{item.next || '—'}}</td>
+                      <td>
+                        @if(s.target===item.path && !s.error){
+                          <button class="primary" (click)="taskDetails.set(!taskDetails())">{{taskDetails()?'Ocultar':s.active?'Reactivar':'Pausar'}}</button>
+                          <button (click)="taskShortcut()" title="Crear acceso de pausa en el escritorio">Icono de escritorio</button>
+                        }
+                        @if(user()?.canConfigure && item.token){
+                          @if(item.localDaily){
+                            <button class="primary" [disabled]="taskBusy()" (click)="manageDaily(item)">{{item.enabled?'Gestionar':'Reactivar'}}</button>
+                          } @else {
+                            <button [disabled]="taskBusy()" (click)="toggleScheduled(item)">{{item.enabled?'Deshabilitar':'Habilitar'}}</button>
+                          }
+                        } @else if(s.target!==item.path){Solo consulta}
+                      </td>
+                    </tr>
+                  } @empty {<tr><td colspan="4">No hay tareas visibles en esta carpeta.</td></tr>}
+                  </tbody></table>
+                </div>
+                @if(editDaily(); as daily){
+                  <section class="daily-editor" aria-label="Programación del reinicio">
+                    <div class="daily-header"><strong>Reinicio diario</strong><span>{{daily.clock || 'Control manual'}} · {{s.server}}</span></div>
+                    @if(daily.enabled && daily.clock){
+                      <div class="daily-choices">
+                        @for(c of [['24h','24 horas'],['date','Hasta fecha'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
+                          <button [attr.aria-pressed]="dailyChoice===c[0]" (click)="dailyChoice=c[0]">{{c[1]}}</button>
+                        }
+                      </div>
+                    }
+                    @switch(dailyChoice){
+                      @case('24h'){<p>Se omitirán los reinicios de las próximas 24 horas. Después se retomará el horario habitual de las {{daily.clock}}.</p>}
+                      @case('date'){<label>Reanudar el <input type="date" [min]="tomorrow()" [(ngModel)]="dailyDate"> a las {{daily.clock}}</label>}
+                      @case('time'){<label>Nueva hora diaria del servidor <input type="time" [(ngModel)]="dailyTime"></label>}
+                      @case('resume'){<p>Cancelar la pausa y retomar el próximo reinicio de las {{daily.clock}}.</p>}
+                      @case('enable'){<p>Windows volverá a habilitar el reinicio. Puede ejecutar tareas pendientes.</p>}
+                      @default{<p>Se suspenderá el reinicio hasta que pulses Reactivar. Una ejecución en curso continuará.</p>}
+                    }
+                    <div class="daily-buttons"><button (click)="editDaily.set(null)">Cancelar</button>
+                    <button class="primary" [disabled]="taskBusy()||(dailyChoice==='date' && dailyDate<tomorrow())||(dailyChoice==='time'&&!dailyTime)" (click)="applyDaily()">{{dailyChoice==='time'?'Guardar hora':dailyChoice==='enable'||dailyChoice==='resume'?'Confirmar reactivación':'Confirmar pausa'}}</button></div>
+                  </section>
+                }
+                @if(s.diagnostic){<p role="status">{{s.diagnostic}}</p>}
+                @if (s.error) { <p role="status">{{s.error}}</p> }
+                @else if(taskDetails()) {
+                  <div class="ops-head"><strong>Reinicio del servidor · {{s.active?'Pausa registrada':'Activo'}}</strong>
+                  <p>{{s.target}} · 02:00</p>
+                  <p>Próxima ejecución según Windows · {{s.next}}</p></div>
+                  <p>Última modificación · {{s.last || 'Sin registro en Conecta'}}</p>
+                  @if(s.active){
+                    <p>{{s.forever?'Pausa indefinida':s.dates.join(' · ')+' · Reactivación a las 04:00 al terminar cada período'}}</p>
+                    <button class="primary" [disabled]="taskBusy()" (click)="changeTask('resume')" title="Recupera el horario sin reiniciar ahora">Reactivar reinicio</button>
+                  } @else {
+                    <select aria-label="Duración" [(ngModel)]="mode" (change)="dates=[]">
+                    <option value="night">Próxima madrugada</option><option value="dates">Una o varias fechas</option><option value="range">Período</option><option value="forever">Indefinidamente</option></select>
+                    @if(mode==='dates'||mode==='range'){
+                      <label>Fecha <input type="date" [min]="s.first" [(ngModel)]="day"></label>
+                      @if(mode==='range'){<label>Hasta el día incluido <input type="date" [min]="day" [(ngModel)]="endDay"></label>}
+                      @else {<button (click)="addDay()" [disabled]="!day||day<s.first">Añadir fecha</button>
+                      @for(d of dates;track d){<button (click)="removeDay(d)">{{d}} ×</button>}}
+                    }
+                    <p>{{mode==='forever'?'Hasta reactivación manual':planned().length+' madrugadas · '+planned().join(', ')+' · Recuperación a las 04:00 al terminar cada período. Máximo 90 fechas en dos años. Se mantienen las exclusiones previas.'}}</p>
+                    <button class="primary" title="Revisar las fechas antes de aplicar" [disabled]="taskBusy()||mode!=='forever'&&!planned().length" (click)="changeTask(mode==='forever'?'forever':'pause')">Confirmar pausa</button>
+                  }
+                }
+              } @else {<p>{{taskMsg()||'Consultando el servidor…'}}</p>}
+              <p role="status">{{taskFeedback()}}</p><button (click)="loadTasks()" [disabled]="taskBusy()">Actualizar</button>
+            </dialog>
           }
           @if (inSettings()) {
             <div class="settings-tabs" role="group" aria-label="Secciones de configuración">
@@ -299,23 +407,24 @@
               [initialSearch]="tenenciaSearch()"
               (summary)="onTenenciaSummary($event)"
               [canConfigure]="!!user()?.canConfigure"
+              [canConfigureTenencia]="!!user()?.canConfigureTenencia"
               (toast)="notify($event)"
               (back)="selectedUtility.set(null)"
             />
-          } @else if (page() === 'Aplicaciones' || page() === 'Favoritos' || page() === 'Auditoría') {
+          } @else if (page() === 'Aplicaciones' || page() === 'Favoritos') {
             @if (
-              (page() === 'Aplicaciones' && utilities().length) ||
+              (page() === 'Aplicaciones' && appCards().length) ||
               (page() === 'Favoritos' && favoriteUtilities().length)
             ) {
               <section class="resource-grid">
-                @for (app of page() === 'Favoritos' ? favoriteUtilities() : utilities(); track app.id) {
+                @for (app of page() === 'Favoritos' ? favoriteUtilities() : appCards(); track app.id) {
                   <div class="utility-card">
                     <button
                       class="resource"
                       (click)="app.id === 'tenencia-obligatoria' ? openTenencia() : openUtility(app.id)"
                     >
                       <div class="resource-icon">
-                        <v-icon [name]="app.id === 'tenencia-obligatoria' ? 'shield' : 'grid'" />
+                        <v-icon [name]="utilityIcon(app.id)" />
                       </div>
                       <div>
                         <strong>{{ app.name }}</strong
@@ -328,7 +437,7 @@
                         class="favorite-toggle"
                         [class.on]="isFavorite(app.id)"
                         [attr.aria-pressed]="isFavorite(app.id)"
-                        aria-label="Favorito"
+                        [attr.aria-label]="app.id==='scheduled'?'Favorito de tareas programadas':'Favorito'" 
                         [title]="
                           isFavorite(app.id)
                             ? 'Quitar de favoritos y de la barra lateral'
@@ -374,7 +483,7 @@
                 <div class="tile"><v-icon name="download" /></div>
                 <div>
                   <h2>Tu aplicación, al día</h2>
-                  <p>Versión actual · {{ version() }}</p>
+                  <p>Versión actual · {{ displayVersion() }}</p>
                 </div>
               </div>
               <p class="update-copy">
@@ -402,7 +511,7 @@
               </p>
               @if (update()?.available) {
                 <div class="available-update">
-                  <h3>Versión {{ update()?.version }} disponible</h3>
+                  <h3>Versión {{ formatVersion(update()?.version) }} disponible</h3>
                   @if (user()?.canInstallUpdates && update()?.canInstallHere) {
                     <p>
                       La actualización se instala sola, sin asistente. Windows pedirá una única confirmación de permisos
@@ -445,56 +554,65 @@
                   }}</small></span
                 ><v-icon name="arrow" />
               </button>
-              @if (user()?.role !== 'User') {
-                <button class="setting-row" (click)="openSetting('startup')">
-                  <v-icon name="star" /><span
-                    ><strong>Pantalla al iniciar</strong
-                    ><small>{{ openFavorites() ? 'Favoritos' : 'Inicio' }}</small></span
-                  ><v-icon name="arrow" />
-                </button>
-              }
+              @if (user()?.role !== 'User') {}
             </section>
           }
           @if (page() === 'Utilidades' && user()?.canManageUsers) {
             <section class="settings grants">
-              <h2>Utilidades por usuario</h2>
-              <p class="hint">
-                Los administradores y el superadministrador tienen todas las utilidades. Marca las que puede usar cada
-                usuario; el cambio se aplica en su próximo acceso a la utilidad.
-              </p>
-              <div class="grant-table" role="region" aria-label="Utilidades por usuario" tabindex="0">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">Cuenta</th>
-                      @for (u of permissionCatalog(); track u.id) {
-                        <th scope="col" class="center">{{ u.name }}</th>
-                      }
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (target of users(); track target.id) {
-                      <tr>
-                        <th scope="row">
-                          <strong>{{ target.name }}</strong
-                          ><small>{{ roleName(target.role) }}</small>
-                        </th>
-                        @for (u of permissionCatalog(); track u.id) {
-                          <td class="center">
-                            <input
-                              type="checkbox"
-                              [checked]="hasGrant(target, u.id)"
-                              [disabled]="target.role !== 'User' || !canEdit(target) || busy()"
-                              [attr.aria-label]="u.name + ' para ' + target.name"
-                              (change)="grant(target, u.id, $any($event.target).checked)"
-                            />
-                          </td>
-                        }
-                      </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+              <h2>Acceso a aplicaciones</h2>
+              <label
+                >Usuario<select
+                  aria-label="Usuario para permisos"
+                  [ngModel]="grantUserId()"
+                  (ngModelChange)="selectGrantUser($event)"
+                >
+                  <option value="">Selecciona una cuenta</option>
+                  @for (target of users(); track target.id) {
+                    <option [value]="target.id">{{ target.name }} · {{ roleName(target.role) }}</option>
+                  }
+                </select></label
+              >
+              @if (grantTarget(); as target) {
+                @if (target.role === 'SuperAdministrator') {
+                  <p>El superadministrador tiene siempre activas todas las aplicaciones y funciones.</p>
+                } @else if (target.role === 'Administrator') {
+                  <p>El administrador solo accede a las aplicaciones y funciones que le conceda el superadministrador.</p>
+                }
+                @for (u of permissionCatalog(); track u.id) {
+                  <label class="setting-row"
+                    ><input
+                      type="checkbox"
+                      [checked]="target.role === 'SuperAdministrator' || grantIds().includes(u.id)"
+                      [disabled]="target.role === 'SuperAdministrator' || !canEdit(target) || busy()"
+                      [attr.aria-label]="u.name + ' para ' + target.name"
+                      (change)="draftGrant(u.id, $any($event.target).checked)"
+                    />{{ u.name }}</label
+                  >
+                }
+                @if (user()?.canConfigure) {
+                  @for (permission of capabilityCatalog(); track permission.id) {
+                    <label class="setting-row"
+                      ><input type="checkbox" [checked]="target.role === 'SuperAdministrator' || grantPermissionIds().includes(permission.id)" [disabled]="target.role === 'SuperAdministrator' || !canEdit(target) || busy()" [attr.aria-label]="permission.name + ' para ' + target.name" (change)="draftPermission(permission.id, $any($event.target).checked)" />{{ permission.name }}</label
+                    >
+                  }
+                }
+                @if (canEdit(target) && target.role !== 'SuperAdministrator') {
+                  <p class="hint">Al guardar se cerrarán sus sesiones anteriores. Los favoritos no conceden acceso.</p>
+                  <viteka-edit-actions [submit]="false" [busy]="busy()" (save)="saveGrants()" (cancel)="selectGrantUser(target.id)" />
+                }
+              }
+            </section>
+          }
+          @if (page() === 'Auditoría' && user()?.canManageUsers) {
+            <viteka-audit />
+          }
+          @if (inSettings() && reviewMode()) {
+            <section class="settings" aria-label="Identidad del PC de pruebas">
+              <h2>PC de pruebas</h2>
+              <p>Esta instalación utiliza su propio servicio local y canal de revisión.</p>
+              <label
+                >ID de este PC <code>{{ reviewDeviceId() }}</code></label
+              ><button class="text-button" (click)="copyReviewId()">Copiar identificador</button>
             </section>
           }
           @if (page() === 'Usuarios' && user()?.canManageUsers) {
@@ -573,6 +691,48 @@
                 ><v-icon name="arrow" />
               </button>
               @if (user()?.canManageUsers) {
+                <button class="setting-row" (click)="beginProfiles();profiles.showModal()">
+                  <v-icon name="key"/><span><strong>Credenciales</strong>
+                  <small>Aplicaciones web, perfiles y permisos de acceso</small></span><v-icon name="arrow"/>
+                </button>
+                <dialog class="ops profiles" id="profiles" aria-label="Credenciales" #profiles (close)="resetAccount()">
+                  <button class="dismiss" (click)="profiles.close()">Cerrar</button>
+                  <h2>Navegador y credenciales</h2>
+                  <p>Aplicaciones del navegador integrado</p>
+                  <div class="ops-head"><strong>Portal de soporte</strong><p>Atlassian · Acceso directo o vía soporte.viteka.es</p></div>
+                  @if(reviewMode() && user()?.canConfigure && !editingProfile()){
+                    <button (click)="comparePortal()">Comparar WebView2 y CefSharp</button>
+                    <p>Prueba de carga sin credenciales. Selecciona la misma ruta para ambos navegadores.</p>
+                  }
+                  <p role="status">{{portalMessage()}}</p>
+                  @if(!editingProfile()){
+                    @for(a of availableAccounts();track a.id){
+                      @if(a.manage){
+                        <div class="profile-row">
+                          <div><strong>{{a.label}}</strong><small>{{grants(a)}}</small></div>
+                          <button (click)="editAccount(a)">Editar perfil</button>
+                          <button (click)="portalAction('delete',a.id)">Eliminar</button>
+                        </div>
+                      }
+                    }
+                    <button class="primary" (click)="resetAccount();editingProfile.set(true)">Crear perfil</button>
+                  } @else {
+                    <h3>{{account.id?'Editar perfil':'Nuevo perfil'}}</h3>
+                    <div class="profile-fields">
+                  <label>Nombre del perfil<input [(ngModel)]="account.label" maxlength="80"></label>
+                  <label>Correo<input type="email" autocomplete="off" [(ngModel)]="account.email"></label>
+                  <label>Contraseña<input type="password" autocomplete="new-password" [(ngModel)]="account.password"></label>
+                  @if(account.id){<p>Deja correo y contraseña vacíos para mantener el acceso actual.</p>}
+                  </div><h4>Asignar a roles completos</h4><div class="grants">
+                  @for(r of portalRoles;track r.id){<label><input type="checkbox" [checked]="account.roles.includes(r.id)" (change)="toggleGrant(account.roles,r.id)">{{r.name}}</label>}
+                  </div><h4>Asignar individualmente</h4><div class="grants">
+                  @for(u of users();track u.id){<label><input type="checkbox" [checked]="account.users.includes(u.id)" (change)="toggleGrant(account.users,u.id)">{{u.name}}</label>}
+
+                    </div>
+                    <button class="primary" [disabled]="!account.label.trim() || !(account.roles.length || account.users.length) || ((!account.id || account.email || account.password) && (!account.email.includes('@') || !account.password))" (click)="portalAction('save',account.id)">Guardar perfil</button>
+                    <button (click)="resetAccount()">Cancelar</button>
+                  }
+                </dialog>
                 <button class="setting-row" (click)="openSetting('pharmacy')">
                   <v-icon name="home" /><span
                     ><strong>Datos de la farmacia</strong><small>Provincia, localidad y datos de contacto</small></span
@@ -592,7 +752,7 @@
                   ><strong>Actualizaciones</strong
                   ><small>{{
                     update()?.available
-                      ? 'Versión ' + update()?.version + ' disponible'
+                      ? 'Versión ' + formatVersion(update()?.version) + ' disponible'
                       : 'Buscar versiones y consultar el historial'
                   }}</small></span
                 >
@@ -604,7 +764,7 @@
               @if (user()?.canConfigure) {
                 <button class="setting-row" (click)="openSetting('connection')">
                   <v-icon name="leaf" /><span
-                    ><strong>Conexión a NixFarma</strong
+                    ><strong>Conexión a Nixfarma</strong
                     ><small
                       >{{ nixState()?.configured ? 'Configurada en el servidor' : 'Pendiente de configurar' }} · Solo
                       Viteka</small
@@ -615,14 +775,16 @@
             </section>
             <details>
               <summary>Información de la aplicación</summary>
-              <p>Viteka Utilidades · {{ version() }}</p>
+              <p><strong>Viteka Conecta</strong><br />Herramientas y servicios para tu farmacia</p>
+              <p>Versión {{ displayVersion() }}</p>
+              <p>Proveedor: Dinaro Partners, S.L. · NIF B72798168<br />Calle San Pedro, 35, 1.ª, 29200 Antequera (Málaga), España.<br />Contacto: conecta@viteka.es</p>
             </details>
           }
         }
       </main>
       @if (!inTenencia()) {
-        <footer>
-          <span>Centro de atención y recursos</span><span>Viteka Utilidades · {{ version() }}</span>
+        <footer [attr.data-version]="version()">
+          <span>Centro de atención y recursos</span><span>Viteka Conecta · {{ displayVersion() }}</span>
         </footer>
       }
     </div>
@@ -643,16 +805,16 @@
       (click)="$event.stopPropagation()"
     >
       <div class="update-dialog-icon"><v-icon name="download" /></div>
-      <h2>Viteka {{ update()?.version }} está disponible</h2>
-      <p>¿Quieres actualizar ahora? Tienes la versión {{ version() }}.</p>
+      <h2>Viteka {{ formatVersion(update()?.version) }} está disponible</h2>
+      <p>¿Quieres actualizar ahora? Tienes la versión {{ displayVersion() }}.</p>
       <p class="update-dialog-note">
         Se instala sola, sin asistente. Windows pedirá una confirmación de permisos y Viteka volverá a abrirse con tu
         sesión iniciada.
       </p>
-      <div class="actions">
-        <button class="primary" (click)="installFromPrompt()">Actualizar ahora</button
-        ><button class="text-button" (click)="laterUpdate()">Más tarde</button
-        ><button class="text-button" (click)="viewUpdate()">Ver detalles</button>
+      <div class="dialog-actions">
+        <button class="button-ghost" (click)="viewUpdate()">Ver detalles</button
+        ><button class="button-secondary" (click)="laterUpdate()">Más tarde</button
+        ><button class="primary" (click)="installFromPrompt()">Actualizar ahora</button>
       </div>
     </section>
   </div>
@@ -825,8 +987,8 @@
         }
         <fieldset>
           <legend>Acceso a aplicaciones</legend>
-          @if (editRole !== 'User') {
-            <p>Este rol tiene acceso a todas las aplicaciones publicadas.</p>
+          @if (editRole === 'SuperAdministrator') {
+            <p>El superadministrador tiene siempre activas todas las aplicaciones publicadas.</p>
           } @else {
             @for (app of permissionCatalog(); track app.id) {
               <label class="inline-check"
@@ -841,13 +1003,18 @@
             }
           }
         </fieldset>
+        @if (user()?.canConfigure) {
+          <fieldset>
+            <legend>Permisos especiales</legend>
+            @for (permission of capabilityCatalog(); track permission.id) {
+              <label class="inline-check"><input type="checkbox" [checked]="editPermissionIds.includes(permission.id)" (change)="togglePermission(permission.id, $any($event.target).checked)" />{{ permission.name }}</label>
+            }
+          </fieldset>
+        }
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <div class="actions">
-          <button type="submit" class="primary" [disabled]="busy()">Guardar cuenta</button
-          ><button type="button" class="text-button" (click)="closeModals()" [disabled]="busy()">Cancelar</button>
-        </div>
+        <viteka-edit-actions [busy]="busy()" (cancel)="closeModals()" />
       </form>
     </section>
   </div>
@@ -883,7 +1050,7 @@
         @if (error()) {
           <p class="error" role="alert">{{ error() }}</p>
         }
-        <button type="submit" class="primary" [disabled]="busy()">Restablecer contraseña</button>
+        <viteka-edit-actions [busy]="busy()" (cancel)="closeModals()" />
       </form>
     </section>
   </div>
@@ -903,7 +1070,7 @@
               ? 'Pantalla al iniciar'
               : settingDialog() === 'pharmacy'
                 ? 'Datos de la farmacia'
-                : 'Conexión a NixFarma'
+                : 'Conexión a Nixfarma'
       "
       class="dialog settings-dialog"
       (click)="$event.stopPropagation()"
@@ -919,7 +1086,7 @@
                   ? 'Pantalla al iniciar'
                   : settingDialog() === 'pharmacy'
                     ? 'Datos de la farmacia'
-                    : 'Conexión a NixFarma'
+                    : 'Conexión a Nixfarma'
           }}
         </h2>
         <button aria-label="Cerrar ajuste" (click)="closeModals()" [disabled]="busy()"><v-icon name="close" /></button>
@@ -953,8 +1120,8 @@
               maxlength="128"
               required /></label
           ><small>Entre 3 y 128 caracteres.</small
-          ><button class="primary" type="submit" [disabled]="busy()">Cambiar mi contraseña</button
-          ><button type="button" class="text-button" (click)="closeModals()" [disabled]="busy()">Cancelar</button>
+          >
+          <viteka-edit-actions [busy]="busy()" (cancel)="closeModals()" />
         </form>
       }
       @if (settingDialog() === 'appearance' || settingDialog() === 'startup') {
@@ -973,6 +1140,24 @@
               </select></label
             >
             <p>Automático sigue la apariencia de Windows.</p>
+            <label class="fxrow"
+              >Modo oscuro
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="draftTheme() === 'dark' || (draftTheme() === 'auto' && systemDark())"
+                (change)="draftTheme.set($any($event.target).checked ? 'dark' : 'light')"
+              />
+            </label>
+            <label class="fxrow"
+              >Reducir movimiento en este puesto
+              <input
+                type="checkbox"
+                role="switch"
+                [checked]="draftReduceMotion()"
+                (change)="draftReduceMotion.set($any($event.target).checked)"
+              />
+            </label>
           } @else {
             <label class="inline-check"
               ><input
@@ -983,21 +1168,18 @@
               />Abrir Favoritos al iniciar</label
             >
           }
-          <div class="actions">
-            <button type="submit" class="primary" [disabled]="busy()">Guardar cambios</button
-            ><button type="button" class="text-button" (click)="closeModals()" [disabled]="busy()">Cancelar</button>
-          </div>
+          <viteka-edit-actions [busy]="busy()" (cancel)="closeModals()" />
         </form>
       }
       @if (settingDialog() === 'pharmacy' && user()?.canManageUsers) {
-        <viteka-pharmacy-settings (working)="busy.set($event)" (cancel)="closeModals()" />
+        <viteka-pharmacy-settings (working)="busy.set($event)" (saved)="pharmacySaved()" (cancel)="closeModals()" />
       }
       @if (settingDialog() === 'connection' && user()?.canConfigure) {
-        <section class="settings nixfarma-settings" aria-label="Conexión a NixFarma">
+        <section class="settings nixfarma-settings" aria-label="Conexión a Nixfarma">
           <div class="card-head">
             <div class="tile"><v-icon name="leaf" /></div>
             <div>
-              <h2>Conexión a NixFarma</h2>
+              <h2>Conexión a Nixfarma</h2>
               <p>Solo lectura · Configura la conexión en el servidor de la farmacia.</p>
             </div>
           </div>
@@ -1017,7 +1199,7 @@
           </dl>
           @if (bridge.native && nixState() && !nixState()?.dsnAvailable) {
             <p class="connection-warning">
-              No se encuentra este DSN de sistema de 64 bits en este equipo. Compruébalo en el servidor de NixFarma.
+              No se encuentra este DSN de sistema de 64 bits en este equipo. Compruébalo en el servidor de Nixfarma.
             </p>
           }
           <div class="actions">
@@ -1072,6 +1254,29 @@
       }
       @if (error()) {
         <p class="error" role="alert">{{ error() }}</p>
+      }
+    </section>
+  </div>
+}
+
+@if (bridge.updatePhase()) {
+  <div class="modal-overlay">
+    <section class="dialog update-progress-dialog" role="dialog" aria-modal="true" aria-label="Progreso de actualización">
+      <h2>{{ bridge.updatePhase() === 'failed' ? 'No se pudo actualizar Viteka' : bridge.updatePhase() === 'cancelled' ? 'Actualización cancelada' : 'Actualizando Viteka' }}</h2>
+      @if (bridge.updatePhase() !== 'failed' && bridge.updatePhase() !== 'cancelled') {
+        <p class="dialog-copy" role="status">{{ phaseLabels[bridge.updatePhase()] || 'Actualizando' }}</p>
+      }
+      @if (bridge.updatePhase() === 'downloading' && bridge.progress() !== null) {
+        <progress max="100" [value]="bridge.progress()"></progress><strong>{{ bridge.progress() }} %</strong>
+      } @else if (bridge.updatePhase() !== 'failed' && bridge.updatePhase() !== 'cancelled') {
+        <progress></progress>
+      }
+      @if (['preparing', 'downloading', 'verifying'].includes(bridge.updatePhase())) {
+        <div class="dialog-actions"><button class="button-secondary" (click)="cancelUpdate()">Cancelar actualización</button></div>
+      }
+      @if (bridge.updatePhase() === 'failed' || bridge.updatePhase() === 'cancelled') {
+        <p class="dialog-copy" role="status">{{ error() || updateMessage() }}</p>
+        <div class="dialog-actions"><button class="primary" (click)="bridge.updatePhase.set('')">Cerrar</button></div>
       }
     </section>
   </div>
