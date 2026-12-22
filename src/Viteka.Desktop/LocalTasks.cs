@@ -68,7 +68,7 @@ internal static partial class LocalTasks
                     if(!Visible(name)||!path.Equals((string)task.Path,StringComparison.OrdinalIgnoreCase)||!seen.Add(path))continue;
                     bool enabled=task.Enabled;
                     if(!CanToggle(name))localRestart=true;
-                    string next="",token="",clock="",first="";
+                    string next="",token="",clock="",first="",reason="";
                     bool localDaily=name==Daily&&available;
                     try{
                         if(CanToggle(name)||localDaily)token=Revision(path,(string)task.Xml,enabled);
@@ -83,8 +83,9 @@ internal static partial class LocalTasks
                         DateTime start=Boundary((object)task.Definition);
                         clock=start.ToString("HH:mm");
                         first=start.ToString("yyyy-MM-dd");
-                    }catch(Exception){ /* Manual toggle remains available. */ }
-                    rows.Add(JsonSerializer.SerializeToNode(new{path,enabled,token,next,clock,first,localDaily,local=true,state=enabled?"Habilitada":"Deshabilitada"}));
+                    }catch(System.IO.InvalidDataException ex){reason=ex.Message;}
+                    catch(Exception ex){reason=$"Windows no pudo leer el horario (0x{ex.HResult:X8}).";}
+                    rows.Add(JsonSerializer.SerializeToNode(new{path,enabled,token,next,clock,first,reason,localDaily,local=true,state=enabled?"Habilitada":"Deshabilitada"}));
                 }catch(Exception){hidden++;}
             }
         }catch(Exception){hidden++;}
@@ -116,7 +117,8 @@ internal static partial class LocalTasks
             if(scheduling&&name!=Daily)continue;
             string option=scheduling?request.GetProperty("dates")[0].GetString()??"":"";
             bool desired=action=="enable";
-            if((bool)task.Enabled==desired||Revision(path,(string)task.Xml,(bool)task.Enabled)!=token)continue;
+            bool expected=scheduling?((bool)task.Enabled||!option.Contains(':')):desired;
+            if((!scheduling&&(bool)task.Enabled==desired)||Revision(path,(string)task.Xml,(bool)task.Enabled)!=token)continue;
             if(name==Daily){
                 var fresh=await client.UtilityAsync("restart",JsonSerializer.SerializeToElement(new{action="state",revision="",dates=Array.Empty<string>(),station=Environment.MachineName}));
                 if(!DailyAvailable(fresh,(object)folder))throw new InvalidOperationException();
@@ -138,7 +140,7 @@ internal static partial class LocalTasks
                     if(scheduling)start.ArgumentList.Add(option);
                     using var helper=System.Diagnostics.Process.Start(start)??throw new InvalidOperationException();
                     await helper.WaitForExitAsync();
-                    if(helper.ExitCode!=0||(bool)folder.GetTask(name).Enabled!=(desired||scheduling))throw new InvalidOperationException();
+                    if(helper.ExitCode!=0||(bool)folder.GetTask(name).Enabled!=expected)throw new InvalidOperationException();
                 }
             }catch{await Record("error");throw;}
             await Record("ok");

@@ -1026,7 +1026,7 @@ export class AppComponent {
   }
   manageDaily(item:any){
     this.dailyTime=item.clock;
-    this.dailyChoice=!item.enabled?'enable':item.clock?'24h':'disable';
+    this.dailyChoice=item.clock?(item.enabled?'24h':'time'):item.enabled?'disable':'enable';
     this.dailyDate=this.tomorrow();
     this.taskFeedback.set('');
     this.editDaily.set(item);
@@ -1041,7 +1041,7 @@ export class AppComponent {
     try{
       const r=await this.bridge.call<{saved:boolean}>('restart',{action,revision:item.token,dates:action==='schedule'?[option]:[]});
       if(!r.saved)throw new Error();
-      this.addAlert('Reinicio diario · '+(mode==='date'?'Reanudar el '+option:mode==='time'?'Nueva hora '+option:mode==='24h'?'Pausa de 24 horas':mode==='disable'?'Pausa indefinida':'Horario reactivado'));
+      this.addAlert('Reinicio diario · '+(mode==='date'?'Reanudar el '+option:mode==='time'?'Nueva hora '+option:mode.endsWith('h')?'Pausa de '+mode:mode==='disable'?'Pausa indefinida':'Horario reactivado'));
       this.taskFeedback.set('Cambio verificado en Windows. Consulta la próxima ejecución en la tabla.');
       this.editDaily.set(null);
     }catch{this.taskFeedback.set('Windows no confirmó el cambio. Revisa los permisos y vuelve a abrir la tarea.')}

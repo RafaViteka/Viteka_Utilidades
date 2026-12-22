@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.123
+
+Reinicio diario · Editar la hora sin reactivar, pausas de 24, 48 y 72 horas y diagnóstico de Windows
+
 # Viteka Conecta 0.18.122
 
 Controles integrados, avisos y gestión del reinicio diario.

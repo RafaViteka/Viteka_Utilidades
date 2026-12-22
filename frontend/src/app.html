@@ -344,7 +344,7 @@
                         }
                         @if(user()?.canConfigure && item.token){
                           @if(item.localDaily){
-                            <button class="primary" [disabled]="taskBusy()" (click)="manageDaily(item)">{{item.enabled?'Gestionar pausa y hora':'Reactivar'}}</button>
+                            <button class="primary" [disabled]="taskBusy()" (click)="manageDaily(item)">Gestionar pausa y hora</button>
                           } @else {
                             <button [disabled]="taskBusy()" (click)="toggleScheduled(item)">{{item.enabled?'Deshabilitar':'Habilitar'}}</button>
                           }
@@ -357,15 +357,20 @@
                 @if(editDaily(); as daily){
                   <section class="daily-editor" aria-label="Programación del reinicio">
                     <div class="daily-header"><strong>Reinicio diario</strong><span>{{daily.clock || 'Control manual'}} · {{s.server}}</span></div>
-                    @if(daily.enabled && !daily.clock){<p>Windows no ha confirmado un horario diario compatible. Solo está disponible la pausa manual.</p>}
-                    @if(daily.enabled && daily.clock){
+                    @if(!daily.clock){<p>{{daily.reason || 'Windows no ha confirmado un horario diario compatible.'}} Solo está disponible el control manual.</p>}
+                    @if(daily.clock){
                       <div class="daily-choices">
-                        @for(c of [['24h','24 horas'],['date','Hasta fecha'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
-                          <button [attr.aria-pressed]="dailyChoice===c[0]" (click)="dailyChoice=c[0]">{{c[1]}}</button>
+                        @for(c of [['24h','24 horas'],['48h','48 horas'],['72h','72 horas'],['date','Hasta fecha'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
+                          <button [disabled]="!daily.enabled && c[0]==='disable'" [attr.aria-pressed]="dailyChoice===c[0]" (click)="dailyChoice=c[0]">{{c[1]}}</button>
                         }
                       </div>
                     }
+                    @if(!daily.enabled && daily.clock){
+                      <p>{{dailyChoice==='time'?'La pausa indefinida seguirá activa al guardar la hora.':'Windows habilitará la tarea con la nueva fecha de inicio. No se reiniciará ahora.'}}</p>
+                    }
                     @switch(dailyChoice){
+                      @case('48h'){<p>Se omitirán los reinicios durante 48 horas.</p>}
+                      @case('72h'){<p>Se omitirán los reinicios durante 72 horas.</p>}
                       @case('24h'){<p>Se omitirán los reinicios de las próximas 24 horas. Después se retomará el horario habitual de las {{daily.clock}}.</p>}
                       @case('date'){<label>Reanudar el <input type="date" [min]="tomorrow()" [(ngModel)]="dailyDate"> a las {{daily.clock}}</label><p>El reinicio se ejecutará el día elegido. Para omitir ese día, elige el siguiente.</p>}
                       @case('time'){<label>Nueva hora diaria del servidor <input type="time" [(ngModel)]="dailyTime"></label>}

@@ -82,12 +82,15 @@ try{
      Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--daily-state',$mode,$revision) -Seconds 30
      if($fixture.GetTask('Reinicio diario').Enabled -ne ($mode -eq 'enable')){throw "Daily state failed: $mode"}
    }
-   foreach($choice in @('24h',(Get-Date).AddDays(7).ToString('yyyy-MM-dd'),'04:23','resume')){
+   $fixture.GetTask('Reinicio diario').Enabled=$false
+   foreach($choice in @('03:17','24h','48h','72h',(Get-Date).AddDays(7).ToString('yyyy-MM-dd'),'04:23','resume')){
      $entry=$fixture.GetTask('Reinicio diario')
      $material=$entry.Path+'|'+$entry.Enabled.ToString()+'|'+$entry.Xml
      $revision='local-'+[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($material)))
      Run -Exe (Join-Path $install 'Cliente/Viteka.Desktop.exe') -Arguments @('--daily-state','schedule',$revision,$choice) -Seconds 30
      $first=[datetime]$fixture.GetTask('Reinicio diario').Definition.Triggers.Item(1).StartBoundary
+     if($choice -eq '03:17' -and ($first.ToString('HH:mm') -ne '03:17' -or $fixture.GetTask('Reinicio diario').Enabled)){throw 'Disabled schedule edit failed'}
+     if($choice -in @('24h','48h','72h') -and (!$fixture.GetTask('Reinicio diario').Enabled -or $first -lt (Get-Date).AddHours([int]$choice.Substring(0,2)).AddMinutes(-1))){throw 'Timed resume failed'}
      if($choice -eq '24h' -and $first -lt (Get-Date).AddHours(24).AddMinutes(-1)){throw 'pause too short'}
      if($choice -like '????-??-??' -and $first.ToString('yyyy-MM-dd') -ne $choice){throw 'date mismatch'}
      if($choice -eq '04:23' -and $first.ToString('HH:mm') -ne '04:23'){throw 'time mismatch'}

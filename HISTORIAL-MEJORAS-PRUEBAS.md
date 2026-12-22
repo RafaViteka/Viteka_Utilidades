@@ -89,3 +89,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 ## 0.18.122 · Preparación de pruebas
 2026-12-22 17:25 UTC · Controles laterales, apariencia, notificaciones y reinicio diario.
 Corrección de la búsqueda de actualizaciones y del historial cuando las primeras 30 publicaciones corresponden a otros equipos.
+
+## 0.18.123 · Preparación de pruebas
+2026-12-22 21:27 UTC · Reinicio diario · Editar la hora sin reactivar, pausas de 24, 48 y 72 horas y diagnóstico de Windows
