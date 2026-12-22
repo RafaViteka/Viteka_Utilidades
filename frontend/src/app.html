@@ -109,11 +109,11 @@
         </button>
       </div>
       <dialog #notices class="notice-box" aria-label="Notificaciones">
-        <button (click)="notices.close()">Cerrar</button><h2>Notificaciones</h2>
+        @if(notices.open){<button (click)="notices.close()">Cerrar</button><h2>Notificaciones</h2>
         @if(updateMessage()){<p>{{updateMessage()}}</p>}
         @for(a of alerts();track $index){<p>{{a}}</p>}
         @if(!alerts().length&&!updateMessage()){<p>Sin avisos en esta sesión.</p>}
-        @if(alerts().length){<button (click)="alerts.set([])">Limpiar avisos</button>}
+        @if(alerts().length){<button (click)="alerts.set([])">Limpiar avisos</button>}}
       </dialog>
       <div class="menu-heading">
         <span (mousedown)="$event.button===0 && windowAction('move')" style="cursor:move">{{reviewMode()?'PRUEBAS':'NAVEGACIÓN'}}</span
