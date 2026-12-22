@@ -238,6 +238,38 @@ export class AppComponent {
   readonly darkNow=computed(()=>this.theme()==='dark'||(this.theme()==='auto'&&this.systemDark()));
   readonly alerts=signal<string[]>([]);
   readonly unread=signal(false);
+  private readonly watchAccount=computed(()=>this.user()?.canManageUsers&&!this.user()?.mustChangePassword?this.user()?.id:null);
+  readonly restartNotice=signal('');
+  readonly imminent=signal(false);
+  private warnedFor='';
+  private restartRead=0;
+  private updateRestartNotice(data:any){
+    const row=(data.inventory??[]).find((item:any)=>/^\\Viteka\\Reinicio diario$/i.test(item.path)||!!data.target&&data.target===item.path);
+    this.imminent.set(false);
+    this.restartNotice.set('');
+    if(!row)return;
+    if(!row.enabled){
+      this.warnedFor='';
+      this.restartNotice.set('Reinicio pausado');
+      return;
+    }
+    const next=String(row.next||'');
+    const parts=/^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)$/.exec(next);
+    if(!parts)return;
+    const when=new Date(+parts[3],+parts[2]-1,+parts[1],+parts[4],+parts[5]);
+    const remaining=Math.ceil((when.getTime()-Date.now())/60000);
+    if(remaining>0&&remaining<=15){
+      const label='Reinicio en '+remaining+' min';
+      this.restartNotice.set(label);
+      this.imminent.set(true);
+      if(this.warnedFor!==next){
+        this.warnedFor=next;
+        this.notify('Reinicio de '+data.server+' a las '+next.slice(-5)+'. Guarda tu trabajo.','warn');
+      }
+    }else if(row.skipped?.length||data.dates?.length){
+      this.restartNotice.set('Próximo reinicio · '+next);
+    }
+  }
   async showNotices(panel:HTMLDialogElement){
     const wasOpen=this.portalShown();
     if(wasOpen)await this.portalView('hide');
@@ -354,6 +386,27 @@ export class AppComponent {
       document.removeEventListener('wheel', wheel);
       clearTimeout(this.toastTimer);
       clearInterval(sessionTimer);
+    });
+    effect((cleanup) => {
+      const account=this.watchAccount();
+      this.restartNotice.set('');
+      this.imminent.set(false);
+      this.warnedFor='';
+      if(!account)return;
+      let active=true,reading=false;
+      const check=async()=>{
+        if(this.taskBusy()||this.timer||reading)return;
+        reading=true;
+        const id=++this.restartRead;
+        try{
+          const data=await this.bridge.call<any>('restart',{action:'state',revision:'',dates:[]});
+          if(active&&id===this.restartRead&&this.user()?.id===account)this.updateRestartNotice(data);
+        }catch{if(active&&id===this.restartRead)this.restartNotice.set('')}
+        finally{reading=false}
+      };
+      const start=window.setTimeout(check,2500);
+      const poll=window.setInterval(check,60000);
+      cleanup(()=>{active=false;window.clearTimeout(start);window.clearInterval(poll)});
     });
     effect(() => {
       document.documentElement.classList.toggle('still', this.reduceMotion());
@@ -1006,9 +1059,11 @@ export class AppComponent {
       const inFolder=(path:string)=>/^\\Viteka\\[^\\/]+$/i.test(path);
       data.inventory=(data.inventory??[]).filter((t:any)=>inFolder(t.path));
       if(data.target && !inFolder(data.target))data.error='El reinicio está fuera de la carpeta Viteka. Actualiza el servidor.';
+      this.restartRead++;
+      this.updateRestartNotice(data);
       this.schedule.set(data);
     }
-    catch{this.schedule.set(null);this.taskMsg.set('Servidor sin conexión o incompatible. No se pudo comprobar el estado.')}
+    catch{this.restartNotice.set('');this.schedule.set(null);this.taskMsg.set('Servidor sin conexión o incompatible. No se pudo comprobar el estado.')}
     finally{this.taskBusy.set(false)}
   }
   taskFeedback=signal('');

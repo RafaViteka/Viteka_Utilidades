@@ -95,3 +95,6 @@ Corrección de la búsqueda de actualizaciones y del historial cuando las primer
 
 ## 0.18.124 · Preparación de pruebas
 2026-12-22 22:20 UTC · Calendario de reinicio · Excluir días consecutivos o alternos, consultar el próximo reinicio y recuperar el horario diario
+
+## 0.18.125 · Preparación de pruebas
+2026-12-22 22:29 UTC · Avisos de reinicio · Indicador lateral y aviso 15 minutos antes para administradores con Conecta abierto

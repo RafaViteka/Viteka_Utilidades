@@ -110,9 +110,10 @@
       </div>
       <dialog #notices class="notice-box" aria-label="Notificaciones">
         @if(notices.open){<button (click)="notices.close()">Cerrar</button><h2>Notificaciones</h2>
+        @if(restartNotice()){<p>{{restartNotice()}}</p>}
         @if(updateMessage()){<p>{{updateMessage()}}</p>}
         @for(a of alerts();track $index){<p>{{a}}</p>}
-        @if(!alerts().length&&!updateMessage()){<p>Sin avisos en esta sesión.</p>}
+        @if(!alerts().length&&!updateMessage()&&!restartNotice()){<p>Sin avisos en esta sesión.</p>}
         @if(alerts().length){<button (click)="alerts.set([])">Limpiar avisos</button>}}
       </dialog>
       <div class="menu-heading">
@@ -126,6 +127,11 @@
           <v-icon name="menu" />
         </button>
       </div>
+      @if(restartNotice() && user()?.canManageUsers){
+        <button class="restart-notice" [class.soon]="imminent()" [title]="restartNotice()" [attr.aria-label]="restartNotice()" (click)="navigate({page:'Aplicaciones',name:'Tareas programadas',icon:'clock',utility:'scheduled'})">
+          <v-icon name="clock"/><span>{{restartNotice()}}</span>
+        </button>
+      }
       <nav aria-label="Navegación principal">
         @for (item of nav(); track item.name) {
           <button

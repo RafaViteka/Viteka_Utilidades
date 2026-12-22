@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.125
+
+Avisos de reinicio · Indicador lateral y aviso 15 minutos antes para administradores con Conecta abierto
+
 # Viteka Conecta 0.18.124
 
 Calendario de reinicio · Excluir días consecutivos o alternos, consultar el próximo reinicio y recuperar el horario diario
