@@ -792,3 +792,7 @@ dialog.ops .task-row{display:flex;align-items:center;justify-content:space-betwe
 .layout aside button.restart-notice.soon{background:#ffde9e;color:#362500}
 .layout.collapsed .restart-notice span{display:none}
 .layout.collapsed button.restart-notice{justify-content:center}
+.duty-plan{background:var(--surface);padding:16px;border-radius:12px}
+.duty-fields{display:flex;flex-wrap:wrap;gap:12px}
+.duty-fields label{font-weight:600}
+.duty-plan .skip-list strong{padding:5px 8px;background:#d7f4e3;color:#074834;border-radius:7px}

@@ -1,3 +1,7 @@
+# Viteka Conecta 0.18.126
+
+Farmacia de guardia · Selección por inicio y fin con revisión de los reinicios afectados antes de guardar
+
 # Viteka Conecta 0.18.125
 
 Avisos de reinicio · Indicador lateral y aviso 15 minutos antes para administradores con Conecta abierto

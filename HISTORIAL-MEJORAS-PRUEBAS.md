@@ -98,3 +98,6 @@ Corrección de la búsqueda de actualizaciones y del historial cuando las primer
 
 ## 0.18.125 · Preparación de pruebas
 2026-12-22 22:29 UTC · Avisos de reinicio · Indicador lateral y aviso 15 minutos antes para administradores con Conecta abierto
+
+## 0.18.126 · Preparación de pruebas
+2026-12-22 22:38 UTC · Farmacia de guardia · Selección por inicio y fin con revisión de los reinicios afectados antes de guardar

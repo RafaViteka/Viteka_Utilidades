@@ -366,7 +366,7 @@
                     @if(!daily.clock){<p>{{daily.reason || 'Windows no ha confirmado un horario diario compatible.'}} Solo está disponible el control manual.</p>}
                     @if(daily.clock){
                       <div class="daily-choices">
-                        @for(c of [['24h','24 horas'],['48h','48 horas'],['72h','72 horas'],['date','Hasta fecha'],['calendar','Calendario'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
+                        @for(c of [['24h','24 horas'],['48h','48 horas'],['72h','72 horas'],['date','Hasta fecha'],['calendar','Calendario'],['duty','Guardia'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
                           <button [disabled]="!daily.enabled && c[0]==='disable'" [attr.aria-pressed]="dailyChoice===c[0]" (click)="dailyChoice=c[0]">{{c[1]}}</button>
                         }
                       </div>
@@ -378,6 +378,21 @@
                       <p>Hay {{daily.skipped.length}} fechas sin reinicio. Al confirmar se sustituirá la programación de pausas anterior.</p>
                     }
                     @switch(dailyChoice){
+                      @case('duty'){
+                        <div class="duty-plan">
+                          <strong>Farmacia de guardia</strong>
+                          <p>Indica la hora de inicio y fin en el horario local del servidor. Se añadirán únicamente los reinicios que coincidan con la guardia.</p>
+                          <div class="duty-fields">
+                            <label>Inicio de guardia<input type="datetime-local" [(ngModel)]="dutyStart"></label>
+                            <label>Fin de guardia<input type="datetime-local" [(ngModel)]="dutyEnd"></label>
+                          </div>
+                          @if(dutyDays().length){
+                            <p>Reinicios que se omitirán a las {{daily.clock}}</p>
+                            <div class="skip-list">@for(day of dutyDays();track day){<strong>{{day.split('-').reverse().join('/')}}</strong>}</div>
+                            <p>Revisa la selección en el calendario y pulsa «Guardar calendario» para aplicarla. Si cambias la hora del reinicio después, revisa las fechas.</p>
+                          }@else{<p role="status">No hay reinicios futuros en este intervalo. Revisa las horas y el límite de 90 días dentro de los dos próximos años.</p>}
+                        </div>
+                      }
                       @case('calendar'){
                         <div class="restart-calendar">
                           <section>
@@ -417,7 +432,10 @@
                       @default{<p>Se suspenderá el reinicio hasta que pulses Reactivar. Una ejecución en curso continuará.</p>}
                     }
                     <div class="daily-buttons"><button (click)="editDaily.set(null)">Cancelar</button>
-                    <button class="primary" [disabled]="taskBusy()||(dailyChoice==='calendar'&&(!skipped.length||skipped.length>90||tooManyPeriods()))||(dailyChoice==='date' && dailyDate<tomorrow())||(dailyChoice==='time'&&!dailyTime)" (click)="applyDaily()">{{dailyChoice==='calendar'?'Guardar calendario':dailyChoice==='time'?'Guardar hora':dailyChoice==='enable'||dailyChoice==='resume'?'Confirmar reactivación':'Confirmar pausa'}}</button></div>
+                    @if(dailyChoice==='duty'){
+                      <button class="primary" [disabled]="taskBusy()||!dutyDays().length" (click)="addDuty()">Añadir al calendario</button>
+                    }@else{
+                    <button class="primary" [disabled]="taskBusy()||(dailyChoice==='calendar'&&(!skipped.length||skipped.length>90||tooManyPeriods()))||(dailyChoice==='date' && dailyDate<tomorrow())||(dailyChoice==='time'&&!dailyTime)" (click)="applyDaily()">{{dailyChoice==='calendar'?'Guardar calendario':dailyChoice==='time'?'Guardar hora':dailyChoice==='enable'||dailyChoice==='resume'?'Confirmar reactivación':'Confirmar pausa'}}</button>}</div>
                   </section>
                 }
                 @if(s.diagnostic){<p role="status">{{s.diagnostic}}</p>}

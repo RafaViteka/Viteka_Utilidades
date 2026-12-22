@@ -1079,6 +1079,30 @@ export class AppComponent {
     const d=new Date();d.setDate(d.getDate()+1);
     return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   }
+  dutyStart='';dutyEnd='';
+  dutyDays(){
+    const a=new Date(this.dutyStart),b=new Date(this.dutyEnd);
+    const cursor=new Date(a);
+    const max=new Date();max.setFullYear(max.getFullYear()+2);
+    const dates:string[]=[];
+    if(!this.dutyStart||!this.dutyEnd||!(a<b)||b>max||b.getTime()-a.getTime()>90*86400000)return dates;
+    const [h,m]=String(this.editDaily()?.clock).split(':').map(Number);
+    cursor.setHours(h,m,0,0);
+    for(;cursor<b;cursor.setDate(cursor.getDate()+1)){
+      if(cursor>=a&&cursor.getTime()>Date.now()+60000)dates.push(this.dateKey(cursor));
+    }
+    return dates;
+  }
+  addDuty(){
+    const days=this.dutyDays();
+    if(!days.length)return;
+    const combined=[...new Set([...this.skipped,...days])].sort();
+    if(combined.length>90){this.taskFeedback.set('Máximo de 90 días sin reinicio.');return}
+    this.skipped=combined;
+    this.month=new Date(days[0]+'T12:00');
+    this.dailyChoice='calendar';
+    this.taskFeedback.set('');
+  }
   month=new Date();
   skipped:string[]=[];
   dateKey(d:Date){
@@ -1110,6 +1134,9 @@ export class AppComponent {
   }
   manageDaily(item:any){
     this.month=new Date();
+    const start=new Date(),end=new Date();end.setDate(end.getDate()+1);
+    this.dutyStart=this.dateKey(start)+'T09:00';
+    this.dutyEnd=this.dateKey(end)+'T09:00';
     this.skipped=[...(item.skipped??[])];
     this.dailyTime=item.clock;
     this.dailyChoice=item.clock?(item.enabled?'24h':'time'):item.enabled?'disable':'enable';
