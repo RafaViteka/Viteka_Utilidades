@@ -6,12 +6,12 @@ internal static partial class LocalTasks
     // Move the existing calendar boundary. No helper process or new startup task.
     private static DateTime Boundary(dynamic def)
     {
-        if(def.Triggers.Count!=1 || def.Principal.LogonType is not (3 or 5))throw new InvalidOperationException();
+        if(def.Triggers.Count!=1 || def.Principal.LogonType is not (2 or 3 or 5))throw new InvalidOperationException();
         dynamic trigger=def.Triggers.Item(1);
         if(trigger.Type!=2 || trigger.DaysInterval!=1 || !trigger.Enabled ||
            !string.IsNullOrEmpty((string?)trigger.EndBoundary) ||
            !string.IsNullOrEmpty((string?)trigger.Repetition.Interval))throw new InvalidOperationException();
-        return DateTime.ParseExact((string)trigger.StartBoundary,["yyyy-MM-ddTHH:mm:ss","yyyy-MM-ddTHH:mm:ss.FFFFFFF"],CultureInfo.InvariantCulture,DateTimeStyles.None);
+        return DateTime.ParseExact((string)trigger.StartBoundary,["yyyy-MM-ddTHH:mm","yyyy-MM-ddTHH:mm:ss","yyyy-MM-ddTHH:mm:ss.FFFFFFF"],CultureInfo.InvariantCulture,DateTimeStyles.None);
     }
 
     private static void ScheduleDaily(dynamic folder,string token,string option)

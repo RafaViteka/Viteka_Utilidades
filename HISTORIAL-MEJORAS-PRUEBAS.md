@@ -85,3 +85,6 @@ Horas en UTC. Se registra cada cambio y su estado real. Las versiones indicadas 
 
 ## 0.18.121 · Preparación de pruebas
 2026-12-21 19:07 UTC · Reinicio diario · Pausa 24 h, por fecha y cambio de hora. Portal con márgenes y preferencias de cookies
+
+## 0.18.122 · Preparación de pruebas
+2026-12-22 17:25 UTC · Controles laterales, apariencia, notificaciones y reinicio diario.

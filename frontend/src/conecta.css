@@ -762,3 +762,17 @@ dialog.ops .task-row{display:flex;align-items:center;justify-content:space-betwe
 #scheduled .daily-editor button[aria-pressed=true]{background:linear-gradient(110deg,#06352f,#08695e);color:white;border-color:transparent}
 #scheduled .daily-editor input{background:var(--surface);color:var(--ink);border:1px solid var(--muted);border-radius:9px;padding:8px;margin:0 6px}
 #scheduled .daily-editor label{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+
+.layout .shell-actions{display:flex;align-items:center;gap:2px;margin:0 0 10px;flex-shrink:0}
+.layout .shell-actions button{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:9px;color:#edfff8;background:transparent;font:20px/1 'Segoe UI',sans-serif}
+.layout .shell-actions button:hover,.layout .shell-actions button:focus-visible{background:#ffffff24}
+.layout .shell-actions button:nth-child(3):hover{background:#af3131}
+.shell-actions svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.shell-actions i{flex:1;cursor:move;height:30px}
+.shell-actions .new-alert:after{content:'';position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#c2f065}
+.collapsed .shell-actions{flex-direction:column}
+.collapsed .shell-actions i{flex:none;height:5px}
+.layout aside .notice-box{width:min(410px,95vw);max-height:75vh;overflow:auto;background:#073831;color:white;border:1px solid #ffffff30;padding:16px;border-radius:16px;overflow-wrap:anywhere}
+.notice-box p{border-top:1px solid #ffffff30;padding:10px 0}
+.notice-box button{color:#043731;background:#b9e36a;padding:6px;border-radius:8px}
+.notice-box button:first-child{float:right}

@@ -235,6 +235,32 @@ export class AppComponent {
   readonly permissionCatalog = signal<Utility[]>([]);
   readonly capabilityCatalog = signal<Utility[]>([]);
   readonly dialog = signal<'ticket' | 'remote' | null>(null);
+  readonly darkNow=computed(()=>this.theme()==='dark'||(this.theme()==='auto'&&this.systemDark()));
+  readonly alerts=signal<string[]>([]);
+  readonly unread=signal(false);
+  async showNotices(panel:HTMLDialogElement){
+    const wasOpen=this.portalShown();
+    if(wasOpen)await this.portalView('hide');
+    if(!panel.isConnected)return;
+    if(wasOpen)panel.addEventListener('close',()=>{if(this.portalOpen()&&this.user())void this.portalView('show')},{once:true});
+    this.unread.set(false);
+    panel.showModal();
+  }
+  async windowAction(operation:string){
+    try{await this.bridge.call('window.control',{operation})}
+    catch{if(operation!=='move')this.notify('No se pudo controlar la ventana.','warn')}
+  }
+  async switchAppearance(){
+    const theme=this.darkNow()?'light':'dark';
+    try{await this.bridge.call('settings.theme',{theme});this.theme.set(theme)}
+    catch{this.notify('No se pudo guardar la apariencia.','warn')}
+  }
+  addAlert(message:string){
+    if(!this.user()||!message)return;
+    const time=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+    this.alerts.update(rows=>[time+' · '+message,...rows].slice(0,20));
+    this.unread.set(true);
+  }
   readonly toast = signal('');
   readonly historyOpen = signal(false);
   readonly history = signal<UpdateHistory | null>(null);
@@ -335,7 +361,7 @@ export class AppComponent {
     effect(() => {
       const dark = this.theme() === 'dark' || (this.theme() === 'auto' && this.systemDark());
       document.documentElement.dataset['theme'] = dark ? 'dark' : 'light';
-      void this.bridge.call('window.appearance', { dark }).catch(() => {});
+      void this.bridge.call('window.appearance', { dark, integrated: !!this.user() && !this.user()?.mustChangePassword }).catch(() => {});
     });
     effect(() => {
       const modal =
@@ -586,7 +612,7 @@ export class AppComponent {
         await this.afterLogin();
       }
     } catch {
-      this.user.set(null);
+      this.user.set(null);this.alerts.set([]);this.unread.set(false);
     }
   }
   async afterLogin() {
@@ -626,7 +652,7 @@ export class AppComponent {
     try {
       await this.bridge.call('auth.logout');
     } finally {
-      this.user.set(null);
+      this.user.set(null);this.alerts.set([]);this.unread.set(false);
       this.currentPassword = '';
       this.newPassword = '';
       this.repeatPassword = '';
@@ -1015,6 +1041,7 @@ export class AppComponent {
     try{
       const r=await this.bridge.call<{saved:boolean}>('restart',{action,revision:item.token,dates:action==='schedule'?[option]:[]});
       if(!r.saved)throw new Error();
+      this.addAlert('Reinicio diario · '+(mode==='date'?'Reanudar el '+option:mode==='time'?'Nueva hora '+option:mode==='24h'?'Pausa de 24 horas':mode==='disable'?'Pausa indefinida':'Horario reactivado'));
       this.taskFeedback.set('Cambio verificado en Windows. Consulta la próxima ejecución en la tabla.');
       this.editDaily.set(null);
     }catch{this.taskFeedback.set('Windows no confirmó el cambio. Revisa los permisos y vuelve a abrir la tarea.')}
@@ -1236,7 +1263,7 @@ export class AppComponent {
     this.nixResult.set(null);
   }
   notify(message: string, kind: 'ok' | 'warn' = 'ok') {
-    this.toastKind.set(kind);
+    this.addAlert(message);this.toastKind.set(kind);
     this.toast.set(message);
     clearTimeout(this.toastTimer);
     this.toastTimer = setTimeout(() => this.toast.set(''), 4000);

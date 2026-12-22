@@ -234,11 +234,11 @@ public partial class MainWindow : Window
             Browser.ZoomFactorChanged += (_, _) =>
             {
                 var percent = (int)Math.Round(Browser.ZoomFactor * 100);
-                ZoomLabel.Content = percent + " %";
+
                 if (!closing) core.PostWebMessageAsJson(JsonSerializer.Serialize(new { type = "zoom-changed", percent }));
             };
             try { SetZoom(store.Load().ZoomPercent, false); } catch (Exception ex) when (ex is IOException or InvalidDataException or JsonException or UnauthorizedAccessException) { SetZoom(100, false); }
-            ZoomBar.IsEnabled = true;
+
             core.NavigationStarting += (_, e) => { if (!Trusted(e.Uri)) e.Cancel = true; };
             core.FrameNavigationStarting += (_, e) => e.Cancel = true;
             core.NewWindowRequested += (_, e) => e.Handled = true;
@@ -260,7 +260,7 @@ public partial class MainWindow : Window
                 }
                 else { LoadingMessage.Text = "No se pudo cargar la interfaz. Cierra y vuelve a abrir Viteka."; if (App.SmokeTest) FinishSmoke(false, "navigation"); }
             };
-            core.ProcessFailed += (_, _) => { LoadingPanel.Visibility = Visibility.Visible; LoadingMessage.Text = "La interfaz se ha detenido. Cierra y vuelve a abrir Viteka."; };
+            core.ProcessFailed += (_, _) => { NativeCaption.Visibility=Visibility.Visible; LoadingPanel.Visibility = Visibility.Visible; LoadingMessage.Text = "La interfaz se ha detenido. Cierra y vuelve a abrir Viteka."; };
             core.Navigate(Origin + "/index.html?v=" + typeof(MainWindow).Assembly.GetName().Version?.ToString(3));
         }
         catch (WebView2RuntimeNotFoundException)
@@ -362,7 +362,7 @@ public partial class MainWindow : Window
             stage = "zoom";
             shell.SmokeCtrlWheel();
             for (var attempt = 0; attempt < 50 && Math.Round(Browser.ZoomFactor * 100) != 110; attempt++) await Task.Delay(100);
-            if (Math.Round(Browser.ZoomFactor * 100) != 110 || !Equals(ZoomLabel.Content, "110 %") || Preferences.Load().ZoomPercent != 110) throw new InvalidOperationException();
+            if (Math.Round(Browser.ZoomFactor * 100) != 110 || Preferences.Load().ZoomPercent != 110) throw new InvalidOperationException();
             ResetZoom(this, new RoutedEventArgs());
             stage = "oracle-migration";
             var secret = "fixture-" + Guid.NewGuid().ToString("N"); var dsn = "Viteka_" + Guid.NewGuid().ToString("N")[..16];
@@ -621,7 +621,23 @@ public partial class MainWindow : Window
                     Preferences.SetTheme(theme);
                     Reply(id, new { saved = true });
                     break;
+                case "window.control":
+                    var operation=root.GetProperty("payload").GetProperty("operation").GetString();
+                    Reply(id,new{accepted=true});
+                    switch(operation){
+                        case "minimize": SystemCommands.MinimizeWindow(this);break;
+                        case "maximize": MaximizeWindow(this,new RoutedEventArgs());break;
+                        case "close": Close();break;
+                        case "move":
+                            if(System.Windows.Input.Mouse.LeftButton==System.Windows.Input.MouseButtonState.Pressed)
+                                try{ DragMove(); }catch(InvalidOperationException){}
+                            break;
+                    }
+                    break;
                 case "window.appearance":
+                    bool integrated=root.GetProperty("payload").TryGetProperty("integrated",out var integratedFlag)&&integratedFlag.GetBoolean();
+                    NativeCaption.Visibility=integrated?Visibility.Collapsed:Visibility.Visible;
+                    System.Windows.Shell.WindowChrome.GetWindowChrome(this).CaptionHeight=integrated?0:48;
                     var dark = root.GetProperty("payload").GetProperty("dark").GetBoolean();
                     Application.Current.Resources["ChromeBackground"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? "#0B1716" : "#FAF6EC"));
                     Application.Current.Resources["ChromeForeground"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? "#F6F7EE" : "#153B35"));
@@ -744,7 +760,7 @@ public partial class MainWindow : Window
     {
         percent = Math.Clamp(percent, 50, 200);
         Browser.ZoomFactor = percent / 100d;
-        ZoomLabel.Content = percent + " %";
+
         if (save) Preferences.SetZoom(percent);
     }
     private void ChangeZoom(int percent)

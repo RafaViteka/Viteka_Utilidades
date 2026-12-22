@@ -96,8 +96,27 @@
 } @else {
   <div class="layout" [class.portal-visible]="portalShown()" [class.collapsed]="collapsed()" [attr.data-ready]="ready()">
     <aside>
+      <div class="shell-actions">
+        <button title="Minimizar" aria-label="Minimizar" (click)="windowAction('minimize')">−</button>
+        <button title="Maximizar o restaurar" aria-label="Maximizar o restaurar" (click)="windowAction('maximize')">□</button>
+        <button title="Cerrar Conecta" aria-label="Cerrar Conecta" (click)="windowAction('close')">×</button>
+        <i (mousedown)="$event.button===0 && windowAction('move')" title="Mover ventana"></i>
+        <button [attr.aria-label]="darkNow()?'Modo claro':'Modo oscuro'" [title]="darkNow()?'Modo claro':'Modo oscuro'" (click)="switchAppearance()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">@if(darkNow()){<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>}@else{<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>}</svg>
+        </button>
+        <button aria-label="Notificaciones" title="Notificaciones" [class.new-alert]="unread()" (click)="showNotices(notices)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 6 2 7H3c0-1 2-2 2-7M10 20q2 3 4 0"/></svg>
+        </button>
+      </div>
+      <dialog #notices class="notice-box" aria-label="Notificaciones">
+        <button (click)="notices.close()">Cerrar</button><h2>Notificaciones</h2>
+        @if(updateMessage()){<p>{{updateMessage()}}</p>}
+        @for(a of alerts();track $index){<p>{{a}}</p>}
+        @if(!alerts().length&&!updateMessage()){<p>Sin avisos en esta sesión.</p>}
+        @if(alerts().length){<button (click)="alerts.set([])">Limpiar avisos</button>}
+      </dialog>
       <div class="menu-heading">
-        <span>NAVEGACIÓN</span
+        <span (mousedown)="$event.button===0 && windowAction('move')" style="cursor:move">{{reviewMode()?'PRUEBAS':'NAVEGACIÓN'}}</span
         ><button
           class="menu-toggle"
           (click)="toggleSidebar()"
@@ -325,7 +344,7 @@
                         }
                         @if(user()?.canConfigure && item.token){
                           @if(item.localDaily){
-                            <button class="primary" [disabled]="taskBusy()" (click)="manageDaily(item)">{{item.enabled?'Gestionar':'Reactivar'}}</button>
+                            <button class="primary" [disabled]="taskBusy()" (click)="manageDaily(item)">{{item.enabled?'Gestionar pausa y hora':'Reactivar'}}</button>
                           } @else {
                             <button [disabled]="taskBusy()" (click)="toggleScheduled(item)">{{item.enabled?'Deshabilitar':'Habilitar'}}</button>
                           }
@@ -338,6 +357,7 @@
                 @if(editDaily(); as daily){
                   <section class="daily-editor" aria-label="Programación del reinicio">
                     <div class="daily-header"><strong>Reinicio diario</strong><span>{{daily.clock || 'Control manual'}} · {{s.server}}</span></div>
+                    @if(daily.enabled && !daily.clock){<p>Windows no ha confirmado un horario diario compatible. Solo está disponible la pausa manual.</p>}
                     @if(daily.enabled && daily.clock){
                       <div class="daily-choices">
                         @for(c of [['24h','24 horas'],['date','Hasta fecha'],['disable','Indefinida'],['time','Cambiar hora'],['resume','Retomar horario']];track c[0]){
@@ -347,7 +367,7 @@
                     }
                     @switch(dailyChoice){
                       @case('24h'){<p>Se omitirán los reinicios de las próximas 24 horas. Después se retomará el horario habitual de las {{daily.clock}}.</p>}
-                      @case('date'){<label>Reanudar el <input type="date" [min]="tomorrow()" [(ngModel)]="dailyDate"> a las {{daily.clock}}</label>}
+                      @case('date'){<label>Reanudar el <input type="date" [min]="tomorrow()" [(ngModel)]="dailyDate"> a las {{daily.clock}}</label><p>El reinicio se ejecutará el día elegido. Para omitir ese día, elige el siguiente.</p>}
                       @case('time'){<label>Nueva hora diaria del servidor <input type="time" [(ngModel)]="dailyTime"></label>}
                       @case('resume'){<p>Cancelar la pausa y retomar el próximo reinicio de las {{daily.clock}}.</p>}
                       @case('enable'){<p>Windows volverá a habilitar el reinicio. Puede ejecutar tareas pendientes.</p>}
